@@ -843,10 +843,47 @@ pub struct ProStatus {
     pub pending: bool,
     pub account: Option<ProAccount>,
     pub license: Option<ProLicense>,
+    pub license_key_masked: Option<String>,
     pub entitlement: Entitlement,
     pub last_sync_at: Option<i64>,
     /// False in builds without an embedded licence public key (dev builds, forks).
     pub key_configured: bool,
+}
+
+fn mask_license_key(license_json: Option<&Value>) -> Option<String> {
+    let key = license_json?
+        .get("license_key")
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())?;
+    let parts: Vec<&str> = key.split('-').collect();
+    if let [prefix, random, check] = parts.as_slice()
+        && !prefix.is_empty()
+        && !random.is_empty()
+        && !check.is_empty()
+    {
+        return Some(format!(
+            "{prefix}-{}-{check}",
+            "•".repeat(random.chars().count())
+        ));
+    }
+    let chars: Vec<char> = key.chars().collect();
+    if chars.len() <= 6 {
+        return Some("•".repeat(chars.len()));
+    }
+    let head: String = chars.iter().take(4).collect();
+    let tail: String = chars
+        .iter()
+        .rev()
+        .take(2)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    Some(format!(
+        "{head}{}{tail}",
+        "•".repeat(chars.len().saturating_sub(6))
+    ))
 }
 
 /// This device could not be activated: the account already uses `limit` devices.
@@ -1020,6 +1057,7 @@ pub fn status() -> Result<ProStatus, CatermError> {
                 pending: true,
                 account: pending_account,
                 license,
+                license_key_masked: mask_license_key(pending.license.as_ref()),
                 entitlement,
                 last_sync_at: pending
                     .token
@@ -1047,6 +1085,7 @@ pub fn status() -> Result<ProStatus, CatermError> {
                     .license
                     .as_ref()
                     .and_then(|l| serde_json::from_value(l.clone()).ok()),
+                license_key_masked: mask_license_key(cached.license.as_ref()),
                 entitlement,
                 last_sync_at: cached.last_sync_at,
                 key_configured: key_configured(),
@@ -1058,6 +1097,7 @@ pub fn status() -> Result<ProStatus, CatermError> {
             pending: false,
             account: None,
             license: None,
+            license_key_masked: None,
             entitlement: Entitlement::None,
             last_sync_at: None,
             key_configured: key_configured(),
@@ -1070,6 +1110,7 @@ pub fn status() -> Result<ProStatus, CatermError> {
             pending: false,
             account: None,
             license: None,
+            license_key_masked: None,
             entitlement: Entitlement::None,
             last_sync_at: None,
             key_configured: key_configured(),
@@ -1096,6 +1137,7 @@ pub fn status() -> Result<ProStatus, CatermError> {
             .license
             .as_ref()
             .and_then(|l| serde_json::from_value(l.clone()).ok()),
+        license_key_masked: mask_license_key(state.license.as_ref()),
         entitlement,
         last_sync_at: state.last_sync_at,
         key_configured: key_configured(),
@@ -2134,6 +2176,16 @@ mod tests {
         assert_eq!(
             err_not_found.to_string(),
             pro_err("LICENSE_NOT_FOUND").to_string()
+        );
+    }
+
+    #[test]
+    fn mask_license_key_masks_secret_segment() {
+        assert_eq!(mask_license_key(None), None);
+        assert_eq!(mask_license_key(Some(&json!({ "status": "active" }))), None);
+        assert_eq!(
+            mask_license_key(Some(&json!({ "license_key": "CATM99-ABCDEF-9" }))),
+            Some("CATM99-••••••-9".to_string())
         );
     }
 }

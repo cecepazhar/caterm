@@ -3,6 +3,9 @@
   import { Button, ProGate as CaiProGate } from '@cecepazhar/caui';
   import { getPro } from '$lib/stores/pro.svelte';
   import { openExternalUrl } from '$lib/utils/url';
+  import { pricingUrl } from '$lib/appInfo';
+  import { t } from '$lib/i18n/index.svelte';
+  import { PRO_PRICING, defaultCurrency, displayPrice } from '$lib/pro/pricing';
 
   interface Props {
     title?: string;
@@ -10,17 +13,17 @@
     children?: Snippet;
   }
 
-  let {
-    title = 'Fitur Pro Eksklusif',
-    description = 'Fitur ini membutuhkan lisensi aktif CATerm Pro atau tim berbayar.',
-    children
-  }: Props = $props();
+  let { title, description, children }: Props = $props();
 
   const pro = getPro();
-  const pricingUrl = 'https://caterm.fathforce.com/pricing';
+  const resolvedTitle = $derived(title ?? t('pro.gate.defaultTitle'));
+  const resolvedDesc = $derived(description ?? t('pro.gate.defaultDesc'));
+  const monthlyPrice = $derived(
+    displayPrice(PRO_PRICING.subscription.monthly, defaultCurrency()).current
+  );
 
   function handleUpgrade() {
-    openExternalUrl(pricingUrl);
+    openExternalUrl(pricingUrl(pro.status?.account?.id));
   }
 </script>
 
@@ -38,11 +41,11 @@
       </div>
 
       <h3 class="text-base font-bold text-white tracking-tight mb-1">
-        {title}
+        {resolvedTitle}
       </h3>
 
       <p class="text-xs text-neutral-300 max-w-sm mb-5 leading-relaxed">
-        {description}
+        {resolvedDesc}
       </p>
 
       <div class="flex items-center gap-3">
@@ -53,23 +56,23 @@
           onclick={handleUpgrade}
           class="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-neutral-950 font-semibold tracking-wide border-0 shadow-md transform hover:scale-[1.02] active:scale-[0.98]"
         >
-          Aktivasi Pro ($10/bulan)
+          {t('pro.gate.activateCta', { price: monthlyPrice })}
         </Button>
         <a
           href="/settings"
           class="px-4 py-2 rounded-lg border border-neutral-600 hover:border-neutral-400 text-neutral-300 hover:text-white text-xs font-medium transition-colors"
         >
-          Status Akun
+          {t('pro.gate.accountStatus')}
         </a>
       </div>
 
       <p class="mt-4 text-[11px] text-neutral-400">
-        Termasuk 7 hari uji coba gratis · Tanpa kartu kredit
+        {t('pro.gate.trialFootnote', { days: PRO_PRICING.trialDays })}
       </p>
     </div>
   </div>
 {:else}
-  <CaiProGate locked={pro && !pro.isPro} featureName={title} onUpgrade={handleUpgrade}>
+  <CaiProGate locked={pro && !pro.isPro} featureName={resolvedTitle} onUpgrade={handleUpgrade}>
     {@render children?.()}
   </CaiProGate>
 {/if}

@@ -100,6 +100,7 @@ export interface ProStatus {
   pending: boolean;
   account: ProAccount | null;
   license: ProLicense | null;
+  licenseKeyMasked: string | null;
   entitlement: Entitlement;
   lastSyncAt: number | null;
   /** False in builds without the licence public key (dev builds, forks). */

@@ -1588,6 +1588,13 @@ const en = {
       stateTeamMember: 'Team member — access through the team owner\'s Pro',
       deviceUsage: '{{used}} of {{limit}} devices in use'
     },
+    gate: {
+      defaultTitle: 'Exclusive Pro Feature',
+      defaultDesc: 'This feature requires an active CATerm Pro license or a paid team plan.',
+      activateCta: 'Activate Pro ({{price}}/mo)',
+      accountStatus: 'Account Status',
+      trialFootnote: 'Includes {{days}}-day free trial · No credit card required'
+    },
     devices: {
       thisDevice: 'This device',
       lastSeen: 'Last seen {{time}}',

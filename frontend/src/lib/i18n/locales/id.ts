@@ -1589,6 +1589,13 @@ const id: Dictionary = {
       stateTeamMember: 'Anggota tim — akses dari Pro pemilik tim',
       deviceUsage: '{{used}} dari {{limit}} perangkat terpakai'
     },
+    gate: {
+      defaultTitle: 'Fitur Pro Eksklusif',
+      defaultDesc: 'Fitur ini membutuhkan lisensi aktif CATerm Pro atau tim berbayar.',
+      activateCta: 'Aktivasi Pro ({{price}}/bulan)',
+      accountStatus: 'Status Akun',
+      trialFootnote: 'Termasuk {{days}} hari uji coba gratis · Tanpa kartu kredit'
+    },
     devices: {
       thisDevice: 'Perangkat ini',
       lastSeen: 'Terakhir aktif {{time}}',
