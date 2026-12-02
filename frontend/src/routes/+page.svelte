@@ -4,6 +4,7 @@
   import { listHosts, saveHost, deleteHost, testHostConnection, type HostRecord, type HostInput, type ConnectionProtocol, type AuthMethod, type HostEnvironment, type HostOptions } from '$lib/api/hosts';
   import { sshClearHostKey } from '$lib/api/ssh';
   import { listGroups, type GroupRecord } from '$lib/api/groups';
+  import { invoke } from '@tauri-apps/api/core';
   import { listKeys, type KeyRecord } from '$lib/api/keys';
   import { open } from '@tauri-apps/plugin-dialog';
   import { goto } from '$app/navigation';
@@ -116,10 +117,30 @@
     return { type: 'key', path: formKeyPath.trim() };
   }
 
+  /** Stores a pasted 2FA secret in the vault and links it to this host (REQ-37). */
+  async function ensureTotpEntry(): Promise<void> {
+    const secret = formTotpSecret.trim();
+    if (!secret) return;
+    const rec = await invoke<{ id: string }>('save_totp_entry', {
+      input: {
+        id: formTotpEntryId || undefined,
+        label: `${formLabel.trim() || formAddress.trim()} (SSH 2FA)`,
+        secret
+      }
+    });
+    formTotpEntryId = rec.id;
+    formTotpSecret = '';
+  }
+
   function buildOptions(): HostOptions {
-    return { environment: formEnvironment, jumpHostId: formJumpHostId || null };
+    return {
+      environment: formEnvironment,
+      jumpHostId: formJumpHostId || null,
+      totpEntryId: formTotpEntryId || null
+    };
   }
   let formTotpSecret = $state('');
+  let formTotpEntryId = $state('');
   let testTotpResult = $state<{ token: string; remaining: number } | null>(null);
   let unlistenOsDetected: UnlistenFn | null = null;
   let handleHostsUpdate: (() => void) | null = null;
@@ -276,6 +297,7 @@
     isTestingConnection = true;
     testResult = null;
     try {
+      await ensureTotpEntry();
       const input: HostInput = {
         id: editingId ?? undefined,
         label: formLabel.trim() || formAddress.trim(),
@@ -345,6 +367,7 @@
     formEnvironment = 'none';
     formJumpHostId = '';
     formTotpSecret = '';
+    formTotpEntryId = '';
     testTotpResult = null;
     testResult = null;
     errorMsg = '';
@@ -387,6 +410,7 @@
     formEnvironment = host.options?.environment ?? 'none';
     formJumpHostId = host.options?.jumpHostId ?? '';
     formTotpSecret = '';
+    formTotpEntryId = host.options?.totpEntryId ?? '';
     testTotpResult = null;
     testResult = null;
     errorMsg = '';
@@ -418,6 +442,7 @@
     isLoading = true;
     errorMsg = '';
     try {
+      await ensureTotpEntry();
       const input: HostInput = {
         id: editingId ?? undefined,
         label: formLabel,
@@ -1646,6 +1671,14 @@
         <p class="text-[11px] text-neutral-500 dark:text-neutral-400">
           {t('ui.hosts.totpHint')}
         </p>
+        {#if formTotpEntryId}
+          <div class="flex items-center justify-between gap-2 text-[11px] text-emerald-600 dark:text-emerald-400">
+            <span>{t('ui.hosts.totpLinked')}</span>
+            <button type="button" class="underline text-neutral-500 hover:text-rose-500" onclick={() => { formTotpEntryId = ''; formTotpSecret = ''; }}>
+              {t('ui.hosts.totpUnlink')}
+            </button>
+          </div>
+        {/if}
       </div>
     </div>
 

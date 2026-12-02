@@ -17,6 +17,8 @@ export interface HostOptions {
   environment: HostEnvironment;
   /** Saved host to tunnel through (ProxyJump). */
   jumpHostId?: string | null;
+  /** Vault 2FA entry whose current code answers the SSH verification prompt. */
+  totpEntryId?: string | null;
 }
 export type ConnectionProtocol = 'ssh' | 'scp' | 'ftp' | 'ftps' | 'webdav' | 's3';
 

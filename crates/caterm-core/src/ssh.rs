@@ -577,7 +577,42 @@ pub fn clear_known_host(address: &str, port: Option<u16>) -> Result<bool, Caterm
     Ok(modified)
 }
 
+/// Authenticates, then — for key/agent logins on servers that also demand a verification code
+/// (`AuthenticationMethods publickey,keyboard-interactive`) — answers that second factor with
+/// the host's linked TOTP. Password logins handle the code inside `authenticate_primary`.
 fn authenticate(
+    sess: &ssh2::Session,
+    host: &HostRecord,
+    secret: Option<String>,
+) -> Result<(), CatermError> {
+    let primary = authenticate_primary(sess, host, secret);
+    if matches!(host.auth_method, AuthMethod::Password) {
+        return primary;
+    }
+    let Some(totp_id) = host.options.totp_entry_id.clone() else {
+        return primary;
+    };
+    if primary.is_ok() && sess.authenticated() {
+        return primary;
+    }
+    let offers_kbd = sess
+        .auth_methods(&host.username)
+        .map(|m| m.split(',').any(|x| x == "keyboard-interactive"))
+        .unwrap_or(false);
+    if offers_kbd {
+        let mut prompter = InteractivePrompter::new(None, Some(totp_id));
+        if sess
+            .userauth_keyboard_interactive(&host.username, &mut prompter)
+            .is_ok()
+            && sess.authenticated()
+        {
+            return Ok(());
+        }
+    }
+    primary
+}
+
+fn authenticate_primary(
     sess: &ssh2::Session,
     host: &HostRecord,
     secret: Option<String>,
@@ -600,7 +635,10 @@ fn authenticate(
                         .map(|m| m.split(',').any(|x| x == "keyboard-interactive"))
                         .unwrap_or(false);
                     if offers_kbd {
-                        let mut prompter = PasswordPrompter(password.clone());
+                        let mut prompter = InteractivePrompter::new(
+                            Some(password.clone()),
+                            host.options.totp_entry_id.clone(),
+                        );
                         if sess
                             .userauth_keyboard_interactive(&host.username, &mut prompter)
                             .is_ok()
@@ -650,17 +688,77 @@ fn authenticate(
     }
 }
 
-/// Answers every keyboard-interactive prompt with the stored password.
-struct PasswordPrompter(String);
+/// What a keyboard-interactive prompt is asking for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PromptKind {
+    Password,
+    VerificationCode,
+}
 
-impl ssh2::KeyboardInteractivePrompt for PasswordPrompter {
+/// Classifies a server prompt ("Password:", "Verification code:", "OTP:" ...). A prompt that
+/// mentions a password stays a password prompt even if it also says "code" (e.g. "Password
+/// or code:" is ambiguous, and the password is the safer answer).
+fn classify_prompt(text: &str) -> PromptKind {
+    let t = text.to_ascii_lowercase();
+    if t.contains("password") && !t.contains("verification") && !t.contains("one-time") {
+        return PromptKind::Password;
+    }
+    const OTP_HINTS: [&str; 8] = [
+        "verification",
+        "otp",
+        "code",
+        "token",
+        "authenticator",
+        "2fa",
+        "one-time",
+        "passcode",
+    ];
+    if OTP_HINTS.iter().any(|h| t.contains(h)) {
+        PromptKind::VerificationCode
+    } else {
+        PromptKind::Password
+    }
+}
+
+/// Answers keyboard-interactive prompts: password prompts with the stored password, and
+/// verification-code prompts with the current TOTP of the host's linked vault 2FA entry.
+struct InteractivePrompter {
+    password: Option<String>,
+    totp_entry_id: Option<String>,
+}
+
+impl InteractivePrompter {
+    fn new(password: Option<String>, totp_entry_id: Option<String>) -> Self {
+        Self {
+            password,
+            totp_entry_id,
+        }
+    }
+
+    /// Generated at prompt time so the 30 s window is as fresh as possible.
+    fn current_code(&self) -> String {
+        self.totp_entry_id
+            .as_deref()
+            .and_then(|id| crate::totp_store::generate_current_totp(id).ok())
+            .map(|t| t.token)
+            .unwrap_or_default()
+    }
+}
+
+impl ssh2::KeyboardInteractivePrompt for InteractivePrompter {
     fn prompt<'a>(
         &mut self,
         _username: &str,
         _instructions: &str,
         prompts: &[ssh2::Prompt<'a>],
     ) -> Vec<String> {
-        prompts.iter().map(|_| self.0.clone()).collect()
+        prompts
+            .iter()
+            .map(|p| match classify_prompt(&p.text) {
+                PromptKind::VerificationCode if self.totp_entry_id.is_some() => self.current_code(),
+                _ => self.password.clone().unwrap_or_default(),
+            })
+            .collect()
     }
 }
 
@@ -1867,6 +1965,30 @@ fi
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn classify_prompt_separates_password_from_verification_code() {
+        assert_eq!(classify_prompt("Password: "), PromptKind::Password);
+        assert_eq!(
+            classify_prompt("user@host's password:"),
+            PromptKind::Password
+        );
+        assert_eq!(
+            classify_prompt("Verification code: "),
+            PromptKind::VerificationCode
+        );
+        assert_eq!(classify_prompt("Enter OTP"), PromptKind::VerificationCode);
+        assert_eq!(
+            classify_prompt("Authenticator token:"),
+            PromptKind::VerificationCode
+        );
+        assert_eq!(
+            classify_prompt("One-time password: "),
+            PromptKind::VerificationCode
+        );
+        assert_eq!(classify_prompt("Password or code:"), PromptKind::Password);
+        assert_eq!(classify_prompt("???"), PromptKind::Password);
+    }
+
     use super::*;
 
     #[test]

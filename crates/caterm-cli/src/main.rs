@@ -395,6 +395,7 @@ fn handle_host(action: HostAction) -> i32 {
                 options: Some(caterm_core::store::HostOptions {
                     environment,
                     jump_host_id: jump_host,
+                    totp_entry_id: None,
                 }),
                 secret: if secret.is_empty() {
                     None

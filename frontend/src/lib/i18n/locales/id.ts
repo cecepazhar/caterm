@@ -1906,7 +1906,9 @@ const id: Dictionary = {
       "noKeys": "Belum ada SSH Key yang tersimpan di Vault CATerm.",
       "createKey": "+ Buat / Impor Key Sekarang",
       "keyPlaceholder": "Pilih SSH Key yang tersedia…",
-      "totpHint": "Digunakan untuk auto-inject kode 6-digit saat server meminta verifikasi SSH 2FA / OTP.",
+      "totpHint": 'Digunakan untuk auto-inject kode 6-digit saat server meminta verifikasi SSH 2FA / OTP. Tempel secret baru untuk menautkan atau menggantinya.',
+      totpLinked: '2FA tertaut ke host ini.',
+      totpUnlink: 'Lepas',
       "testOk": "Uji Koneksi Berhasil!",
       "testFail": "Uji Koneksi Gagal!",
       "closeTest": "Tutup hasil uji"

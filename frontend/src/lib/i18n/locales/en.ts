@@ -1905,7 +1905,9 @@ const en = {
       "noKeys": "No SSH keys stored in the CATerm vault yet.",
       "createKey": "+ Create / import a key now",
       "keyPlaceholder": "Choose an available SSH key…",
-      "totpHint": "Used to auto-fill the 6-digit code when the server asks for SSH 2FA / OTP.",
+      "totpHint": 'Auto-fills the 6-digit code when the server asks for SSH 2FA / OTP verification. Paste a new secret to link or replace it.',
+      totpLinked: '2FA linked to this host.',
+      totpUnlink: 'Unlink',
       "testOk": "Connection test passed!",
       "testFail": "Connection test failed!",
       "closeTest": "Close test result"

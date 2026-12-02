@@ -50,6 +50,9 @@ pub struct HostOptions {
     pub environment: HostEnvironment,
     /// Saved host to tunnel through (OpenSSH `ProxyJump`). Must itself be a direct SSH host.
     pub jump_host_id: Option<String>,
+    /// Vault 2FA entry (`totp_entries.id`) whose current code answers the server's
+    /// keyboard-interactive verification prompt (REQ-37).
+    pub totp_entry_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
