@@ -1,8 +1,8 @@
-# CATerm Development Status & Roadmap (v2.1.44)
+# CATerm Development Status & Roadmap (v2.1.48)
 
-**Last Updated:** 22 November 2026  
+**Last Updated:** 2 December 2026  
 **Build Status:** Passing (`./scripts/ci.sh`, `cargo check --workspace`, `cargo clippy -D warnings`, `cargo test --workspace`)  
-**Workspace Version:** `2.1.44` (Rust Edition 2024)
+**Workspace Version:** `2.1.48` (Rust Edition 2024)
 
 ## 1. Implementation Matrix
 
@@ -13,7 +13,7 @@
 | | Split Pane Layout | Production Ready | Grid view up to 4 terminal sessions |
 | **Storage & Security** | SQLCipher Local Vault | Production Ready | Argon2id key derivation, AES-256-GCM |
 | | Host Key TOFU Verification| Production Ready | Anti-MITM host fingerprint confirmation |
-| | TOTP 2FA Authenticator | Production Ready | RFC 6238 token generator in vault |
+| | TOTP 2FA Authenticator | Production Ready | RFC 6238 generator in vault; auto-inject ke prompt SSH keyboard-interactive (REQ-37, v2.1.48). Uji server 2FA nyata: belum |
 | | Audit & Command Logs | Production Ready | Local encrypted audit logging with secret filter |
 | **File Management** | WinSCP-Parity Dual-Pane | Production Ready | Chunked stream upload/download, shortcuts |
 | | Multi-Storage VFS Engine | Production Ready | Local, SFTP, SCP, FTP, WebDAV, S3 drivers |
@@ -36,3 +36,11 @@
 - [x] Sync mobile bottom navigation and floating sheet menus with CAFramework.
 - [x] Configure Minisign auto-updater manifest for production release distribution.
 - [x] Finalize Product Hunt launch campaign assets and Maker's comment submission.
+
+## 3. Belum Selesai / Perlu Verifikasi Manual (audit 2 Des 2026)
+- [ ] Uji login SSH 2FA di server nyata (`pam_google_authenticator`; password+OTP, publickey+OTP).
+- [ ] Uji GUI lisensi: aktivasi, revoke, batas device; transaksi pembayaran live (Creem/Mayar/Ko-fi).
+- [ ] `ProUpgradeModal` dan command `open_checkout_external` belum ada (checkout saat ini via URL dinamis di `ProGate.svelte`).
+- [ ] Code signing Windows (Authenticode) belum ada; macOS notarization bergantung secret Apple di CI.
+- [ ] macOS `.dmg` belum dibangun/diuji; Android masih Beta.
+- [ ] Cloud Sync & Team Space tetap "Coming Soon (Q1 2027)".

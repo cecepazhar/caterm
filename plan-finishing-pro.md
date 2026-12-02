@@ -153,6 +153,8 @@ Untuk melayani pasar domestik (Indonesia) dan internasional secara optimal:
 
 ## 4. Task Checklist untuk AI Agent Autopilot Execution
 
+> Audit 2 Des 2026: Sub-Agent 4 terimplementasi (command `run_*`). Sub-Agent 1 (`ProUpgradeModal`) dan `open_checkout_external` **belum ada**. Sub-Agent 2 (webhook Mayar/Ko-fi, `ai_usage`) berada di backend GCC di luar repo ini dan **belum diverifikasi**. Bagian 5 butuh aksi manual Prof.
+
 ### 🤖 Sub-Agent 1: Frontend Svelte 5 & UI Polish
 - [ ] Buat file `frontend/src/lib/components/ProUpgradeModal.svelte` (Dual-gateway Mayar & Ko-fi selector).
 - [ ] Integrasikan `ProUpgradeModal` ke `HeaderQuickControls.svelte`, `AmbientSettingsCard.svelte`, dan `ProTeamPanel.svelte`.
@@ -173,15 +175,15 @@ Untuk melayani pasar domestik (Indonesia) dan internasional secara optimal:
 - [ ] Lakukan build test binary Linux x86_64 (`cargo check --all-targets`).
 
 ### 🤖 Sub-Agent 4: DevOps Diagnostics & Security Lab Suite (v2.1.19)
-- [ ] **Cross-Host Mesh Latency Matrix:** Implementasikan command probe RTT & jitter paralel antar armada node (Hostinger, X1, XPC, YPC) dan visualisasi $N \times N$ color coding (<20ms hijau, 20-100ms kuning, >100ms merah).
-- [ ] **Zero-Dependency Internet Speed Test:** Implementasikan HTTP chunk download/upload test via Cloudflare Edge / CDN terdekat tanpa dependensi external runtime (Python/speedtest-cli).
-- [ ] **QoS & Bufferbloat Auditor:** Pengukuran delta latency idle vs saturated load dengan pemberian rating grade A+ s/d F.
-- [ ] **Agentless Server Benchmark (Mini YABS / Sysbench):** Runner benchmark multi-core CPU prime/sha256, sequential RAM copy, dan disk IOPS `dd oflag=direct` bebas OS cache.
-- [ ] **MTU Path Discovery (PMTUD):** Algoritma binary search ping DF-bit `-M do -s` untuk deteksi fragmentasi dan optimasi tunnel Tailscale/VPN/WARP.
-- [ ] **Subnet CIDR Sweeper:** Fast CIDR IP scanner tanpa nmap/zmap via native Rust socket / `/dev/tcp`.
-- [ ] **Threat & Outbound Reverse Shell Watchdog:** Detektor outbound anomali socket dari `/tmp`, `/dev/shm`, dan shell reverse listener.
-- [ ] **TLS Weakness & Certificate Expiry Auditor:** Scanner masa berlaku sertifikat SSL/TLS (<30 hari), missing CA chain bundle, dan weak ciphers.
-- [ ] **IPC Commands & UI Bindings:** Daftarkan IPC Tauri commands (`devops_*`) dan hubungkan ke UI DevOps Diagnostics Hub & Hana AI Copilot.
+- [x] **Cross-Host Mesh Latency Matrix:** Implementasikan command probe RTT & jitter paralel antar armada node (Hostinger, X1, XPC, YPC) dan visualisasi $N \times N$ color coding (<20ms hijau, 20-100ms kuning, >100ms merah).
+- [x] **Zero-Dependency Internet Speed Test:** Implementasikan HTTP chunk download/upload test via Cloudflare Edge / CDN terdekat tanpa dependensi external runtime (Python/speedtest-cli).
+- [x] **QoS & Bufferbloat Auditor:** Pengukuran delta latency idle vs saturated load dengan pemberian rating grade A+ s/d F.
+- [x] **Agentless Server Benchmark (Mini YABS / Sysbench):** Runner benchmark multi-core CPU prime/sha256, sequential RAM copy, dan disk IOPS `dd oflag=direct` bebas OS cache.
+- [x] **MTU Path Discovery (PMTUD):** Algoritma binary search ping DF-bit `-M do -s` untuk deteksi fragmentasi dan optimasi tunnel Tailscale/VPN/WARP.
+- [x] **Subnet CIDR Sweeper:** Fast CIDR IP scanner tanpa nmap/zmap via native Rust socket / `/dev/tcp`.
+- [x] **Threat & Outbound Reverse Shell Watchdog:** Detektor outbound anomali socket dari `/tmp`, `/dev/shm`, dan shell reverse listener.
+- [x] **TLS Weakness & Certificate Expiry Auditor:** Scanner masa berlaku sertifikat SSL/TLS (<30 hari), missing CA chain bundle, dan weak ciphers.
+- [ ] **IPC Commands & UI Bindings:** _(command `run_*` + `lib/api/audit.ts` + route `devops` ada; integrasi ke Hana AI Copilot belum diverifikasi)_ Daftarkan IPC Tauri commands (`devops_*`) dan hubungkan ke UI DevOps Diagnostics Hub & Hana AI Copilot.
 
 ---
 

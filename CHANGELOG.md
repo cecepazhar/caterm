@@ -5,6 +5,16 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan proy
 
 ---
 
+## [v2.1.48] - 2026-12-02
+
+### Added
+- **Auto-inject 2FA/TOTP untuk SSH (REQ-37)**: host dapat ditautkan ke entri 2FA di vault (`HostOptions.totp_entry_id`). Prompt keyboard-interactive "Verification code / OTP / token" dijawab dengan kode TOTP saat itu juga, prompt password dengan password. Login key/agent yang masih menuntut faktor kedua juga dijawab otomatis. Secret yang ditempel di form host kini tersimpan ke vault dan tertaut ke host (sebelumnya field tidak pernah disimpan).
+
+### Fixed
+- **Double-click Title Bar**: toggle maximize/restore kembali berfungsi. Drag jendela baru dimulai setelah pointer bergeser dan tidak pada klik kedua, sehingga `start_dragging` (Wayland) tidak lagi menelan `dblclick`. Handler bawaan `data-tauri-drag-region` dihapus agar tidak terjadi double-toggle.
+
+---
+
 ## [v2.1.47] - 2026-11-26
 
 ### Fixed
