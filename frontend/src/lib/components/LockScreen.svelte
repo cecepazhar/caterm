@@ -157,10 +157,10 @@
     }
   }
 
-  async function startDragging(e: MouseEvent) {
-    if (e.button !== 0) return;
-    const target = e.target as HTMLElement | null;
-    if (target?.closest('button, input, textarea, a, select, [role="button"], .no-drag')) return;
+  // Drag starts only once the pointer actually moves, and never on the 2nd click of a
+  // double-click: on Wayland `start_dragging` grabs the pointer and would swallow `dblclick`.
+  let dragArmed = false;
+  async function doStartDragging() {
     try {
       await invoke('window_start_dragging');
     } catch {
@@ -174,6 +174,26 @@
         console.warn('Failed to start dragging window:', err);
       }
     }
+  }
+  function startDragging(e: MouseEvent) {
+    if (e.button !== 0 || e.detail > 1 || dragArmed) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, input, textarea, a, select, [role="button"], .no-drag')) return;
+    dragArmed = true;
+    const sx = e.screenX;
+    const sy = e.screenY;
+    const cleanup = () => {
+      dragArmed = false;
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', cleanup);
+    };
+    const onMove = (ev: MouseEvent) => {
+      if (Math.hypot(ev.screenX - sx, ev.screenY - sy) < 4) return;
+      cleanup();
+      void doStartDragging();
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', cleanup);
   }
 
   // Quote text lives in dictionaries at `lock.quotes.<key>` and follows chosen language.
@@ -307,7 +327,6 @@
 </script>
 
 <div
-  data-tauri-drag-region
   class="fixed inset-0 z-50 flex bg-neutral-50 dark:bg-[#0a0a0a] text-neutral-900 dark:text-white select-none cursor-default"
   onmousedown={startDragging}
   ondblclick={(e) => {
@@ -381,7 +400,6 @@
 
   <!-- Left Panel: Brand Quote (2 Columns: w-2/3) -->
   <div
-    data-tauri-drag-region
     class="hidden lg:flex w-2/3 flex-col justify-between p-12 lg:p-16 xl:p-20 bg-white dark:bg-neutral-950 border-r border-neutral-200 dark:border-neutral-800/60 relative overflow-hidden shrink-0"
     onmousedown={startDragging}
   >
@@ -424,7 +442,6 @@
 
   <!-- Right Panel: Master Password Input Form (1 Column: w-1/3) -->
   <div
-    data-tauri-drag-region
     class="w-full lg:w-1/3 flex flex-col justify-center items-center p-6 sm:p-10 xl:p-12 bg-neutral-50 dark:bg-[#0a0a0a] relative z-10 shrink-0"
     onmousedown={startDragging}
   >

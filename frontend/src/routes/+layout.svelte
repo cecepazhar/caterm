@@ -254,10 +254,10 @@
   	}
   }
 
-  async function startDragging(e: MouseEvent) {
-    if (e.button !== 0) return;
-    const target = e.target as HTMLElement | null;
-    if (target?.closest('button, input, textarea, a, select, [role="button"], .no-drag')) return;
+  // Drag starts only once the pointer actually moves, and never on the 2nd click of a
+  // double-click: on Wayland `start_dragging` grabs the pointer and would swallow `dblclick`.
+  let dragArmed = false;
+  async function doStartDragging() {
     try {
       await invoke('window_start_dragging');
     } catch {
@@ -265,13 +265,32 @@
         if (appWindow) {
           await appWindow.startDragging();
         } else if (typeof window !== 'undefined') {
-          const win = getCurrentWindow();
-          await win.startDragging();
+          await getCurrentWindow().startDragging();
         }
       } catch (err) {
         console.warn('Failed to start dragging window:', err);
       }
     }
+  }
+  function startDragging(e: MouseEvent) {
+    if (e.button !== 0 || e.detail > 1 || dragArmed) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, input, textarea, a, select, [role="button"], .no-drag')) return;
+    dragArmed = true;
+    const sx = e.screenX;
+    const sy = e.screenY;
+    const cleanup = () => {
+      dragArmed = false;
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', cleanup);
+    };
+    const onMove = (ev: MouseEvent) => {
+      if (Math.hypot(ev.screenX - sx, ev.screenY - sy) < 4) return;
+      cleanup();
+      void doStartDragging();
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', cleanup);
   }
 
   let toastsList = $derived(getToasts());
@@ -592,7 +611,6 @@
        so a session never costs a second stacked header row. -->
   <header
     class="min-h-[3rem] h-[calc(3rem+env(safe-area-inset-top,0px))] pt-[env(safe-area-inset-top,0px)] flex items-center gap-1 md:gap-2 pl-2 pr-1 md:pl-3 shrink-0 select-none cursor-default"
-    data-tauri-drag-region
     onmousedown={startDragging}
     ondblclick={(e) => {
       const target = e.target as HTMLElement | null;
@@ -602,7 +620,7 @@
     }}
   >
     <!-- Left: current section + session tabs -->
-    <div class="flex items-center gap-1 min-w-0 flex-1" data-tauri-drag-region>
+    <div class="flex items-center gap-1 min-w-0 flex-1">
       <Button
         variant="ghost"
         size="icon"
@@ -616,7 +634,7 @@
         </svg>
       </Button>
 
-      <div class="relative flex items-center min-w-0 max-w-full" data-tauri-drag-region>
+      <div class="relative flex items-center min-w-0 max-w-full">
         <!-- Left fade indicator -->
         {#if showLeftFade}
           <div class="absolute left-0 top-0 bottom-0 w-4 bg-gradient-to-r from-neutral-100 dark:from-[#0e0e0e] to-transparent z-10 pointer-events-none"></div>
@@ -626,12 +644,11 @@
           bind:this={tabStripEl}
           onscroll={checkTabOverflow}
           class="flex gap-1 text-xs items-center overflow-x-auto scrollbar-none min-w-0 max-w-full py-0.5"
-          data-tauri-drag-region
         >
           <!-- Where you are, like a breadcrumb. Hidden while a terminal is showing: there the
                session tabs are the context. -->
           {#if !page.url.pathname.startsWith('/session')}
-            <span class="px-2 py-1 text-xs font-semibold shrink-0 hidden sm:flex items-center gap-1.5 text-neutral-900 dark:text-white mr-1" data-tauri-drag-region>
+            <span class="px-2 py-1 text-xs font-semibold shrink-0 hidden sm:flex items-center gap-1.5 text-neutral-900 dark:text-white mr-1">
               <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d={currentSection.path} />
               </svg>
@@ -714,12 +731,12 @@
       </div>
 
       <!-- Draggable blank space spanning remaining left area -->
-      <div class="flex-1 h-full min-w-[20px]" data-tauri-drag-region></div>
+      <div class="flex-1 h-full min-w-[20px]"></div>
     </div>
 
-    <div class="flex items-center gap-1.5 text-neutral-500 dark:text-neutral-400 shrink-0" data-tauri-drag-region>
+    <div class="flex items-center gap-1.5 text-neutral-500 dark:text-neutral-400 shrink-0">
       <!-- 1. Live Status Indicator Dot (Sleek w-1.5 h-1.5) -->
-      <div class="hidden sm:flex items-center px-1 py-1 shrink-0" data-tauri-drag-region title={timeAgo}>
+      <div class="hidden sm:flex items-center px-1 py-1 shrink-0" title={timeAgo}>
         <span
           class="w-1.5 h-1.5 rounded-full bg-emerald-500 transition-all duration-300 {monitorState.isPolling ? 'opacity-50' : 'animate-pulse shadow-[0_0_6px_rgba(16,185,129,0.8)]'}"
         ></span>
