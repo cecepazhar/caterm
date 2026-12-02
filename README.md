@@ -23,12 +23,12 @@ CATerm dioptimalkan berjalan di native binary dengan footprint memori sangat hem
 
 | Platform | Packages / Bundles | Status |
 | :--- | :--- | :--- |
-| **Linux (Fedora / RHEL)** | `.rpm` (x86_64, aarch64) | ✅ Active & Tested |
-| **Linux (Debian / Ubuntu)** | `.deb` (x86_64, aarch64) | ✅ Active & Tested |
+| **Linux (Fedora / RHEL)** | `.rpm` (x86_64) | ✅ Active & Tested |
+| **Linux (Debian / Ubuntu)** | `.deb` (x86_64) | ✅ Active & Tested |
 | **Linux (Universal)** | `.AppImage`, `.tar.gz` | ✅ Active & Tested |
-| **Windows 10 / 11** | Native `.exe` Installer & Portable (x64) | ✅ Active & Tested |
-| **macOS** | `.dmg` (Apple Silicon & Intel) | 🔄 Universal build ready |
-| **Android** | `.apk` (ARM64 debug/release ready) | ✅ Available & Tested |
+| **Windows 10 / 11** | Native `.exe` Installer (x64), rilis awal belum code-signed (SmartScreen akan menampilkan peringatan) | 🔄 Beta |
+| **macOS** | `.dmg` (Apple Silicon & Intel) | 🧪 Community / beta, belum diuji penuh |
+| **Android** | `.apk` (ARM64) | 🧪 Beta |
 
 ---
 
@@ -57,7 +57,7 @@ CATerm dioptimalkan berjalan di native binary dengan footprint memori sangat hem
 
 ### 5. 🤖 Hana AI DevOps Co-Pilot & Master Router
 - Master Multi-Agent Router yang mengarahkan tugas DevOps (Chat, Diagnostic, Script Generator, Security Review) ke provider paling optimal.
-- Dukungan model luas: CATerm Pro Hosted AI (OmniRoute/9Router failover) serta Bring Your Own Key (Claude, OpenAI, Gemini, DeepSeek, Local Ollama).
+- 100% Bring Your Own Key (BYOK): Claude, OpenAI, Gemini, DeepSeek, atau Ollama lokal. Kunci API disimpan terenkripsi di vault lokal; tidak ada proxy hosted dan tidak ada biaya inferensi dari CATerm.
 - PII Scrubber & Secret Filter otomatis menyaring token, password, dan kunci privat sebelum diteruskan ke upstream API.
 - Custom Skills framework (e.g. `@k8s-triage`, `@laravel-deploy`) dan Persistent Habit Memory berbasis SQLite FTS5.
 
