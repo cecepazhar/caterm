@@ -450,6 +450,18 @@ pub(crate) fn load_host_for_connect(id: &str) -> Result<(HostRecord, Option<Stri
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn host_options_from_pre_totp_json_still_loads() {
+        // P1-1 / S7: rows written before `totp_entry_id` existed must keep loading.
+        let opts: HostOptions =
+            serde_json::from_str(r#"{"environment":"production","jumpHostId":"h1"}"#)
+                .expect("legacy options JSON");
+        assert_eq!(opts.jump_host_id.as_deref(), Some("h1"));
+        assert_eq!(opts.totp_entry_id, None);
+        let empty: HostOptions = serde_json::from_str("{}").expect("empty options JSON");
+        assert_eq!(empty, HostOptions::default());
+    }
+
     use super::*;
     use std::path::PathBuf;
 

@@ -1965,6 +1965,65 @@ fi
 
 #[cfg(test)]
 mod tests {
+    /// P1-1 (REQ-37): logs in to a real sshd with TOTP 2FA through the production
+    /// `open_authenticated_session_hops` -> `authenticate` path. Needs the throwaway container
+    /// from `22-sisa-phase1-dan-phase2.md`, so it only runs when asked for explicitly:
+    /// `CATERM_P1_PORT=2222 CATERM_P1_USER=testuser CATERM_P1_PASS=... [CATERM_P1_TOTP=BASE32]
+    /// [CATERM_P1_KEY=/path] CATERM_P1_EXPECT=ok|fail cargo test -p caterm-core --lib
+    /// p1_1_real_server_totp_login -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "needs the P1-1 sshd container"]
+    fn p1_1_real_server_totp_login() {
+        let var = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
+        let port: u16 = var("CATERM_P1_PORT")
+            .and_then(|v| v.parse().ok())
+            .expect("CATERM_P1_PORT");
+        let expect_ok = var("CATERM_P1_EXPECT").as_deref() != Some("fail");
+
+        let _data = crate::test_support::isolated_data_dir("p1_1_real_server_totp_login");
+        crate::vault::unlock_vault("12345678").expect("unlock vault");
+
+        let totp_entry_id = var("CATERM_P1_TOTP").map(|secret| {
+            crate::totp_store::save_totp_entry(crate::totp_store::TotpEntryInput {
+                id: None,
+                label: "p1-1".into(),
+                issuer: None,
+                secret: Some(secret),
+            })
+            .expect("save totp entry")
+            .id
+        });
+        let auth_method = match var("CATERM_P1_KEY") {
+            Some(path) => crate::store::AuthMethod::Key { path },
+            None => crate::store::AuthMethod::Password,
+        };
+        let host = crate::store::save_host(crate::store::HostInput {
+            id: None,
+            label: "p1-1".into(),
+            address: "127.0.0.1".into(),
+            port,
+            username: var("CATERM_P1_USER").unwrap_or_else(|| "testuser".into()),
+            auth_method,
+            tags: vec![],
+            os: None,
+            protocol: None,
+            options: Some(crate::store::HostOptions {
+                totp_entry_id,
+                ..Default::default()
+            }),
+            secret: var("CATERM_P1_PASS"),
+        })
+        .expect("save host");
+
+        let result = open_authenticated_session_hops(&host.id, 0);
+        match (&result, expect_ok) {
+            (Ok((sess, _)), true) => assert!(sess.authenticated(), "session not authenticated"),
+            (Err(e), false) => println!("expected failure: {e}"),
+            (Ok(_), false) => panic!("login unexpectedly succeeded"),
+            (Err(e), true) => panic!("login failed: {e}"),
+        }
+    }
+
     #[test]
     fn classify_prompt_separates_password_from_verification_code() {
         assert_eq!(classify_prompt("Password: "), PromptKind::Password);
