@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Splash</title>
+    <!--
+      Kartu splash CATerm — port mekanisme CAFramework. HTML/CSS polos tanpa bundle JS supaya
+      langsung tampil. Dipakai di dua tempat:
+        - desktop: jendela splash terpisah yang transparan (mode=window, lihat caterm-app/src/splash.rs)
+        - Android / web / fallback: overlay di app.html (mode=overlay)
+      Parameter (query): name, version, tagline, brand, by, radius, pad, mode.
+      API: window.catermSplash.step(teks, persen) dan window.catermSplash.done().
+    -->
+    <style>
+      :root {
+        --brand: #ef4444;
+        --radius: 20px;
+        --pad: 28px;
+        --surface: #0a0a0c;
+        --elevated: #121217;
+        --subtle: #18181f;
+        --border: #272732;
+        --text: #ededed;
+        --text-2: #a1a1aa;
+        --muted: #71717a;
+      }
+      html.light {
+        --surface: #ffffff;
+        --elevated: #f1f5f9;
+        --subtle: #e2e8f0;
+        --border: #cbd5e1;
+        --text: #0f172a;
+        --text-2: #475569;
+        --muted: #64748b;
+      }
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+      }
+      body {
+        box-sizing: border-box;
+        padding: var(--pad);
+        font: 13px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Inter", sans-serif;
+        color: var(--text);
+        user-select: none;
+        cursor: default;
+      }
+      .card {
+        position: relative;
+        box-sizing: border-box;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        background: var(--surface);
+        box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.25);
+        transition: opacity 220ms ease, transform 220ms ease;
+        animation: in 260ms ease-out both;
+      }
+      .card.out { opacity: 0; transform: scale(0.98); }
+      .glow { position: absolute; border-radius: 50%; background: var(--brand); filter: blur(60px); pointer-events: none; }
+      .glow.a { width: 240px; height: 240px; top: -110px; left: -80px; opacity: 0.18; }
+      .glow.b { width: 220px; height: 220px; bottom: -120px; right: -60px; opacity: 0.09; }
+      .top { position: relative; height: 44px; display: flex; align-items: center; justify-content: flex-end; padding: 4px 20px 0; }
+      .ver {
+        font: 11px/1 ui-monospace, "Cascadia Mono", Consolas, monospace;
+        color: var(--text-2);
+        background: var(--elevated);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 4px 8px;
+      }
+      .ver:empty { display: none; }
+      .mid { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 0 32px; }
+      .logo { position: relative; width: 76px; height: 76px; display: flex; align-items: center; justify-content: center; }
+      .ring { position: absolute; inset: 0; border-radius: 24px; background: var(--brand); animation: breathe 3.2s ease-in-out infinite; }
+      .logo img, .logo .mark {
+        position: relative; width: 76px; height: 76px; border-radius: 22px; object-fit: contain;
+      }
+      .logo .mark { display: none; align-items: center; justify-content: center; background: var(--elevated); border: 1px solid var(--border); color: var(--brand); }
+      .logo.fallback img { display: none; }
+      .logo.fallback .mark { display: flex; }
+      .name { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+      .tag { margin-top: 2px; font-size: 12px; color: var(--muted); }
+      .tag:empty { display: none; }
+      .bottom { position: relative; padding: 0 24px 16px; }
+      .prog { width: 100%; max-width: 300px; margin: 0 auto; }
+      .track { height: 4px; border-radius: 4px; overflow: hidden; background: var(--subtle); }
+      .bar { height: 100%; width: 0%; border-radius: 4px; background: var(--brand); transition: width 200ms ease-out; }
+      .row { display: flex; justify-content: space-between; gap: 12px; min-height: 16px; margin-top: 6px; font-size: 11px; color: var(--muted); }
+      .row .step { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .row .pct { font-family: ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+      .by { margin-top: 10px; text-align: center; font-size: 10.5px; color: var(--muted); }
+      .by:empty { display: none; }
+      .site { margin-top: 2px; text-align: center; font-size: 10px; color: var(--muted); }
+      @keyframes breathe { 0%, 100% { transform: scale(1); opacity: 0.32; } 50% { transform: scale(1.28); opacity: 0.05; } }
+      @keyframes in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+      @media (prefers-reduced-motion: reduce) { .ring { animation: none; opacity: 0.15; } .card { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="card" id="card" role="status" aria-live="polite">
+      <div class="glow a"></div>
+      <div class="glow b"></div>
+      <div class="top"><span class="ver" id="ver"></span></div>
+      <div class="mid">
+        <div class="logo" id="logo">
+          <span class="ring" aria-hidden="true"></span>
+          <img src="logo.png" alt="" id="logo-img" />
+          <span class="mark" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 512 512" fill="none" stroke="currentColor">
+              <path d="M140 152 L260 256 L140 360" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" />
+              <line x1="288" y1="360" x2="384" y2="360" stroke-width="38" stroke-linecap="round" />
+            </svg>
+          </span>
+        </div>
+        <div>
+          <div class="name" id="name"></div>
+          <div class="tag" id="tag"></div>
+        </div>
+      </div>
+      <div class="bottom">
+        <div class="prog">
+          <div class="track"><div class="bar" id="bar"></div></div>
+          <div class="row"><span class="step" id="step"></span><span class="pct" id="pct">0%</span></div>
+        </div>
+        <div class="by" id="by"></div>
+        <div class="site" id="site">www.fathforce.com</div>
+      </div>
+    </div>
+    <script src="splash.js"></script>
+  </body>
+</html>

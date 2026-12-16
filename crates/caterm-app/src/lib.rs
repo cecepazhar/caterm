@@ -23,6 +23,7 @@
 )]
 
 mod commands;
+mod splash;
 mod window;
 
 #[cfg(feature = "pro")]
@@ -140,6 +141,15 @@ pub fn run_with_start(start: std::time::Instant) {
 
     #[allow(clippy::expect_used, clippy::disallowed_methods)]
     builder
+        // splash.html selesai dimuat -> baru tampilkan jendela splash (tidak ada kilatan kosong).
+        .on_page_load(|webview, payload| {
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished)
+                && webview.label() == splash::LABEL
+            {
+                use tauri::Manager;
+                splash::page_loaded(webview.app_handle());
+            }
+        })
         .setup(move |app| {
             #[cfg(target_os = "android")]
             {
@@ -148,7 +158,7 @@ pub fn run_with_start(start: std::time::Instant) {
                     let _ = caterm_core::paths::set_custom_data_dir(app_data);
                 }
             }
-            window::create_main_window(app)?;
+            window::create_main_window(app, splash::create(app))?;
             install_ssh_event_bridge(app.handle());
 
             // Desktop only: the updater has no mobile implementation (see Dockerfile.android).
@@ -208,6 +218,8 @@ pub fn run_with_start(start: std::time::Instant) {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::splash_ready,
+            commands::splash_step,
             commands::list_hosts,
             commands::save_host,
             commands::test_host_connection,

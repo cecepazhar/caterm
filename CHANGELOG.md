@@ -5,6 +5,14 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan proy
 
 ---
 
+## [v2.1.49] - 2026-12-16
+
+### Added
+- **Native splash window (port CAFramework)**: kartu splash terpisah, frameless, transparan, terpusat, always-on-top dan skip-taskbar — menampilkan logo, nama aplikasi, tagline, badge versi, progress bar merah, animasi ring/glow kanonik, footer "Cecep Azhar - Founder Fathforce Studio" + www.fathforce.com. Langkah boot (`splash_step`) dan sinyal siap (`splash_ready`) diteruskan dari `lib/boot.ts` ke jendela splash; jendela utama ditampilkan setelah minimal 1,2 dtk atau maksimal 3 dtk. In-page boot splash dipertahankan sebagai fallback/overlay.
+- Argumen Chromium splash dan jendela utama disamakan (preferensi GPU tetap dihormati).
+
+---
+
 ## [v2.1.48] - 2026-12-02
 
 ### Added

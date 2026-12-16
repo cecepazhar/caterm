@@ -11,7 +11,30 @@ use tauri::WebviewWindow;
 /// Settings -> Performance: software rendering, less memory, more CPU.
 const NO_GPU_ARGS: &str = " --disable-gpu --disable-gpu-compositing";
 
-pub fn create_main_window(app: &tauri::App) -> tauri::Result<WebviewWindow> {
+/// Argumen Chromium untuk SEMUA webview aplikasi. WebView2 berbagi satu environment per
+/// folder data: jendela splash dan jendela utama wajib memakai argumen identik, kalau tidak
+/// webview kedua gagal dibuat. Preferensi GPU pengguna tetap dihormati (lihat prefs).
+pub fn browser_args(app: &tauri::App) -> Option<String> {
+    let base = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|w| w.label == "main")
+        .and_then(|w| w.additional_browser_args.clone());
+    let gpu = prefs::load_performance_prefs()
+        .map(|p| p.gpu_acceleration)
+        .unwrap_or(false);
+    match (base, gpu) {
+        (base, false) => Some(format!("{} {NO_GPU_ARGS}", base.unwrap_or_default())),
+        (base, true) => base,
+    }
+}
+
+/// `splash_window`: splash berjalan di jendela terpisah (port CAFramework), jadi jendela utama
+/// dibuat tersembunyi dan baru tampil saat `splash_ready` / batas maksimum (lihat splash.rs).
+/// Bila false, overlay halaman (app.html + boot.ts) dipakai seperti sebelumnya.
+pub fn create_main_window(app: &tauri::App, splash_window: bool) -> tauri::Result<WebviewWindow> {
     let config = app
         .config()
         .app
@@ -21,27 +44,27 @@ pub fn create_main_window(app: &tauri::App) -> tauri::Result<WebviewWindow> {
         .cloned()
         .ok_or(tauri::Error::WindowNotFound)?;
 
-    let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?;
-    if !prefs::load_performance_prefs()
-        .map(|p| p.gpu_acceleration)
-        .unwrap_or(false)
-    {
-        let base = config.additional_browser_args.clone().unwrap_or_default();
-        builder = builder.additional_browser_args(&format!("{base} {NO_GPU_ARGS}"));
+    let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?
+        .initialization_script(crate::splash::init_script(app.handle(), splash_window));
+    if let Some(args) = browser_args(app) {
+        builder = builder.additional_browser_args(&args);
+    }
+    if splash_window {
+        builder = builder.visible(false);
     }
 
-    // The window starts hidden (tauri.conf.json `visible: false`) on the app's dark background
-    // and is shown — always maximized — once the page, whose first paint is the boot splash,
-    // has loaded. The user never sees WebView2's blank white surface, nor a 1200x800 window
-    // that jumps to full size. A timer shows it anyway if the load event never arrives.
-    builder = builder.on_page_load(|webview, payload| {
-        if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
-            reveal(&webview);
-        }
-    });
+    // Fallback (jendela splash gagal dibuat): jendela utama tetap ditampilkan begitu halaman
+    // selesai dimuat — in-page boot splash di app.html yang menutupi first paint.
+    if !splash_window {
+        builder = builder.on_page_load(|webview, payload| {
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                reveal(&webview);
+            }
+        });
+    }
 
     let window = builder.build()?;
-    {
+    if !splash_window {
         let w = window.clone();
         tauri::async_runtime::spawn(async move {
             tokio::time::sleep(std::time::Duration::from_millis(2500)).await;

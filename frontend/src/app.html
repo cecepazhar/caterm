@@ -48,7 +48,8 @@
       #boot-splash .bs-track { width: 240px; height: 4px; border-radius: 4px; overflow: hidden; background: rgba(127,127,127,.18); }
       #boot-splash .bs-bar { height: 100%; width: 0%; border-radius: 4px; background: linear-gradient(90deg, #ef4444, #fca5a5); transition: width 180ms ease-out; }
       #boot-splash .bs-step { min-height: 16px; font-size: 11.5px; color: #737373; }
-      #boot-splash .bs-by { position: absolute; bottom: 22px; font-size: 11px; color: #737373; }
+      #boot-splash .bs-by { position: absolute; bottom: 22px; text-align: center; font-size: 11px; color: #737373; }
+      #boot-splash .bs-site { position: absolute; bottom: 8px; width: 100%; text-align: center; font-size: 10px; color: #737373; }
       @keyframes bs-breathe { 0%, 100% { transform: scale(1); opacity: .30; } 50% { transform: scale(1.28); opacity: .04; } }
       @media (prefers-reduced-motion: reduce) { #boot-splash .bs-ring { animation: none; opacity: .14; } }
     </style>
@@ -90,7 +91,8 @@
       </div>
       <div class="bs-track"><div class="bs-bar" id="boot-bar"></div></div>
       <div class="bs-step" id="boot-step">Starting…</div>
-      <div class="bs-by" id="boot-by">by Cecep Azhar · Fathforce</div>
+      <div class="bs-by" id="boot-by">Cecep Azhar - Founder Fathforce Studio</div>
+      <div class="bs-site">www.fathforce.com</div>
     </div>
     <script>
       // Progress creeps toward 90% on its own; the app reports real steps through
@@ -99,13 +101,17 @@
         var bar = document.getElementById('boot-bar');
         var label = document.getElementById('boot-step');
         var splash = document.getElementById('boot-splash');
+        // Rust menyuntik konfigurasi sebelum halaman dimuat. mode=window = splash kartu tampil
+        // di jendela terpisah; overlay ini dipakai sebagai fallback/overlay.
+        var cfg = window.__CATERM_SPLASH__ || null;
+        if (cfg && cfg.mode === 'window' && cfg.enabled && splash) splash.style.display = 'none';
         var lang = 'en';
         try {
           lang = localStorage.getItem('caterm_locale') || (navigator.language || '').slice(0, 2);
         } catch (e) {}
         if (lang === 'id') {
           document.getElementById('boot-sub').textContent = 'Pengelola SSH Enterprise & Prompt Studio';
-          document.getElementById('boot-by').textContent = 'oleh Cecep Azhar · Fathforce';
+          document.getElementById('boot-by').textContent = 'Cecep Azhar - Founder Fathforce Studio';
           label.textContent = 'Memulai…';
         }
         var pct = 0, finished = false;
@@ -124,10 +130,12 @@
         window.__catermBoot = {
           start: performance.now(),
           lang: lang,
+          config: cfg,
           step: function (text, p) { if (label && text) label.textContent = text; if (typeof p === 'number') set(p); },
           done: done
         };
-        setTimeout(done, 3500);
+        // Hard cap hanya untuk overlay; mode window dibatasi timer Rust ([splash] max_ms).
+        if (!cfg || cfg.mode !== 'window' || !cfg.enabled) setTimeout(done, 3500);
       })();
     </script>
     <div style="display: contents">%sveltekit.body%</div>

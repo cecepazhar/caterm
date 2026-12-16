@@ -1,8 +1,8 @@
-# CATerm Development Status & Roadmap (v2.1.48)
+# CATerm Development Status & Roadmap (v2.1.49)
 
 **Last Updated:** 2 December 2026  
 **Build Status:** Passing (`./scripts/ci.sh`, `cargo check --workspace`, `cargo clippy -D warnings`, `cargo test --workspace`)  
-**Workspace Version:** `2.1.48` (Rust Edition 2024)
+**Workspace Version:** `2.1.49` (Rust Edition 2024)
 
 ## 1. Implementation Matrix
 

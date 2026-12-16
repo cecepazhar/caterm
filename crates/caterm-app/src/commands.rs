@@ -18,6 +18,18 @@ where
         .map_err(|e| caterm_core::error::IoError::Generic(format!("Task join error: {e}")))?
 }
 
+/// Splash: frontend jendela utama sudah siap. Rust menahan tampil sampai `min_ms`.
+#[tauri::command]
+pub async fn splash_ready(app: tauri::AppHandle) {
+    crate::splash::ready(&app);
+}
+
+/// Splash: teruskan langkah boot (teks + persen 0-100) ke kartu splash.
+#[tauri::command]
+pub async fn splash_step(app: tauri::AppHandle, text: String, pct: Option<f64>) {
+    crate::splash::step(&app, &text, pct);
+}
+
 #[tauri::command]
 pub async fn window_minimize(#[allow(unused_variables)] window: tauri::Window) {
     #[cfg(not(target_os = "android"))]
