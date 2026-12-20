@@ -319,8 +319,8 @@ fn load_or_create_salt(data_dir: &std::path::Path) -> Result<[u8; SALT_LEN], Cat
 
     std::fs::create_dir_all(data_dir).map_err(|e| vault_err(e.to_string()))?;
     let mut salt = [0u8; SALT_LEN];
-    use ssh_key::rand_core::RngCore;
-    ssh_key::rand_core::OsRng.fill_bytes(&mut salt);
+    use rand::RngCore;
+    rand::rngs::OsRng.fill_bytes(&mut salt);
     std::fs::write(&path, salt).map_err(|e| vault_err(e.to_string()))?;
     Ok(salt)
 }
@@ -346,8 +346,8 @@ fn migrate_legacy_static_salt(
     }
 
     let mut salt = [0u8; SALT_LEN];
-    use ssh_key::rand_core::RngCore;
-    ssh_key::rand_core::OsRng.fill_bytes(&mut salt);
+    use rand::RngCore;
+    rand::rngs::OsRng.fill_bytes(&mut salt);
     let mut new_key = match derive_key(master_password, &salt) {
         Ok(key) => key,
         Err(e) => {
@@ -423,8 +423,8 @@ pub fn load_or_create_local_key(data_dir: &std::path::Path) -> Result<String, Ca
         .map_err(|e| CatermError::Vault(VaultError::Generic(e.to_string())))?;
 
     let mut bytes = [0u8; 32];
-    use ssh_key::rand_core::RngCore;
-    ssh_key::rand_core::OsRng.fill_bytes(&mut bytes);
+    use rand::RngCore;
+    rand::rngs::OsRng.fill_bytes(&mut bytes);
     let key: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
 
     std::fs::write(&path, &key)

@@ -22,6 +22,11 @@ serde_json = "1"
 clap = { version = "4", features = ["derive"] }
 directories = "5"
 sysinfo = "0.32"
+# Workspace crates. The version is there so these are not wildcard dependencies
+# (cargo-deny `bans.wildcards = "deny"`); the path is what Cargo builds. "2" follows the
+# workspace major, so a release bump of [workspace.package] version needs no change here.
+caterm-core = { path = "crates/caterm-core", version = "2" }
+caterm-pro = { path = "crates/caterm-pro", version = "2" }
 
 [profile.release]
 opt-level = "z"

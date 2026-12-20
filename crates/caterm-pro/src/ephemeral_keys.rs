@@ -1,7 +1,6 @@
 use chrono::Utc;
 use once_cell::sync::Lazy;
 use parking_lot::Mutex;
-use rand::rngs::OsRng;
 use serde::{Deserialize, Serialize};
 use ssh_key::private::Ed25519Keypair;
 use ssh_key::{LineEnding, PrivateKey};
@@ -72,7 +71,7 @@ pub fn generate_ephemeral_key(
     let id = generate_ephemeral_id();
     let comment_signature = format!("caterm-ephemeral-{id}-{expires_at}");
 
-    let mut rng = OsRng;
+    let mut rng = ssh_key::rand_core::UnwrapErr(getrandom::SysRng);
     let keypair = Ed25519Keypair::random(&mut rng);
     let private_key = PrivateKey::from(keypair);
 

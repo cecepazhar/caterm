@@ -15,8 +15,8 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-caterm-core = { path = "../caterm-core" }
-caterm-pro = { path = "../caterm-pro", optional = true }
+caterm-core.workspace = true
+caterm-pro = { workspace = true, optional = true }
 tauri = { version = "2", features = [] }
 serde.workspace = true
 serde_json.workspace = true
@@ -34,15 +34,15 @@ community = []
 pro = ["dep:caterm-pro"]
 
 [target.'cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))'.dependencies]
-tauri-plugin-updater = "2"
+tauri-plugin-updater = "2.14.1"
 tauri-plugin-single-instance = "2.0.0"
 
 [target.'cfg(windows)'.dependencies]
 ssh2 = "0.9.6"
-# Same versions Tauri/wry already link (webview2-com 0.38 on windows 0.61), so no second
+# Same versions Tauri/wry already link (webview2-com 0.39 on windows 0.62), so no second
 # copy of the bindings ends up in the binary. Used to set WebView2's memory target level.
-webview2-com = "0.38"
-windows-core = "0.61"
+webview2-com = "0.39"
+windows-core = "0.62"
 
 [target.'cfg(not(windows))'.dependencies]
 ssh2 = { version = "0.9.6", features = ["vendored-openssl"] }

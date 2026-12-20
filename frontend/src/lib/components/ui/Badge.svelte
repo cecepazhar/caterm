@@ -1,6 +1,5 @@
 <script context="module" lang="ts">
-  export type BadgeVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'brand' | 'neutral' | 'info' | 'success' | 'warning' | 'danger';
-  export type BadgeSize = 'xs' | 'sm' | 'md';
+  export type { BadgeVariant, BadgeSize } from './types';
 </script>
 <script lang="ts">
   import { Badge } from '@cecepazhar/caui';

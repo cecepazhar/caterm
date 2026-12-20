@@ -1,5 +1,5 @@
 <script context="module" lang="ts">
-  export type AlertVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'error';
+  export type { AlertVariant } from './types';
 </script>
 <script lang="ts">
   import { Alert } from '@cecepazhar/caui';

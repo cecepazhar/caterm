@@ -1,9 +1,8 @@
 <script context="module" lang="ts">
-  export type BrandAccent = string;
+  export type { BrandAccent } from './types';
 </script>
 <script lang="ts">
   import { ThemeSwitcher } from '@cecepazhar/caui';
-  export type { BrandAccent };
 </script>
 
 <ThemeSwitcher {...$$props} />

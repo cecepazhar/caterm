@@ -7,7 +7,13 @@ targets = [
 ]
 
 [advisories]
-ignore = []
+ignore = [
+    # chrono is flagged unmaintained: a maintenance notice, not a vulnerability. caterm-core
+    # and caterm-pro call it in ~20 files and suppaftp 10 depends on it, and there is no
+    # maintained chrono release to move to. Replace it with `jiff` or `time` (with suppaftp 13,
+    # which no longer uses chrono) in its own change, then drop this entry.
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained notice; no vulnerability, migration tracked separately" },
+]
 
 [licenses]
 allow = [
@@ -23,6 +29,21 @@ allow = [
     "MPL-2.0",
 ]
 confidence-threshold = 0.8
+
+# webpki-roots is Mozilla's root CA list packaged as Rust data (reached through ureq's
+# rustls). The certificates are data, licensed CDLA-Permissive-2.0: permissive, no copyleft,
+# no obligations on our own code. Allowed for this one crate only, not workspace-wide.
+[[licenses.exceptions]]
+crate = "webpki-roots"
+allow = ["CDLA-Permissive-2.0"]
+
+# sqlcipher-src is the SQLCipher source that libsqlite3-sys compiles into the vault. Its
+# licence line names SQLite's public-domain "blessing" and WTFPL for the bundled libtomcrypt
+# (CATerm builds SQLCipher against OpenSSL, so libtomcrypt is not even used). Both are
+# public-domain style with no conditions. Allowed for this one crate only.
+[[licenses.exceptions]]
+crate = "sqlcipher-src"
+allow = ["blessing", "WTFPL"]
 
 [bans]
 multiple-versions = "warn"

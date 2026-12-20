@@ -146,7 +146,9 @@ pub fn list_keys() -> Result<Vec<KeyRecord>, CatermError> {
 pub fn generate_key(input: KeyInput) -> Result<KeyRecord, CatermError> {
     require_non_empty("name", &input.name)?;
 
-    let mut rng = rand::thread_rng();
+    // ssh-key 0.7 takes a rand_core 0.10 RNG: the OS CSPRNG, which panics if the OS cannot
+    // supply randomness (as rand's thread_rng did when seeding).
+    let mut rng = ssh_key::rand_core::UnwrapErr(getrandom::SysRng);
     let priv_key = match input.algorithm.as_str() {
         "Ed25519" => PrivateKey::random(&mut rng, Algorithm::Ed25519).map_err(|e| {
             CatermError::Validation(ValidationError::Generic(format!(
