@@ -1,43 +1,49 @@
-// CATerm Pro state for the UI: who is signed in, what this device is entitled to, and whether
-// the Pro server is reachable. Entitlement comes from the signed token checked offline by the
-// backend, so being offline never downgrades a paying user (within the 14-day grace).
+// CATerm Pro state for the UI: what this device is entitled to by its serial number. The
+// entitlement comes from the signed token checked offline by the backend, so being offline
+// never downgrades a paying user while the token lasts (GCC issues 30-day tokens).
+//
+// Serial-only v2.1.50: no account sign-in, Cloud Sync, Team or trial (HOLD(serial-v1)), and
+// no periodic timer. The vault opening asks the backend once; the backend contacts the licence
+// server only in the token's last 7 days, so a normal launch sends nothing.
 import {
   proStatus,
   proServerAvailable,
-  proCommitPending,
   proSync,
-  proSyncVault,
   proErrorCode,
   type ProStatus,
   type SyncOutcome
 } from '$lib/api/pro';
 import { setProfilePlan } from '$lib/stores/profile.svelte';
 
-/** How often an unlocked app re-syncs its licence (the server re-issues a 14-day token). */
-const SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000;
-
 let status = $state<ProStatus | null>(null);
 let serverAvailable = $state<boolean | null>(null);
 let syncing = $state(false);
-let syncTimer: ReturnType<typeof setInterval> | null = null;
 
 export function getPro() {
   return {
     get status() {
       return status;
     },
-    /** This account's own Pro plan or trial is valid on this device. */
+    /** A valid serial token for this device. */
     get isPro() {
       // GCC License v2: only the backend's verdict on the Ed25519-signed token counts. Licence
       // JSON, sign-in state and localStorage are editable on this machine and never grant Pro.
       return status?.entitlement?.state === 'valid';
     },
-    /** Access through someone else's team only (free account in an entitled team). */
+    /** HOLD(serial-v1): access through someone else's team. Always false for serials. */
     get isTeamMember() {
       const ent = status?.entitlement;
       return ent?.state === 'valid' && ent.tier === 'team';
     },
-    /** null while unknown (not checked yet / browser preview). */
+    /**
+     * A serial is stored on this device but its token ran out (offline for longer than the token
+     * lifetime) or must be re-checked: going online and reopening CATerm renews it.
+     */
+    get needsRenewal() {
+      const state = status?.entitlement?.state;
+      return Boolean(status?.licenseKeyMasked) && (state === 'expired' || state === 'revalidationRequired');
+    },
+    /** null while unknown (not checked yet / browser preview). Only held UI reads it. */
     get serverAvailable() {
       return serverAvailable;
     },
@@ -59,6 +65,7 @@ export async function refreshProStatus(): Promise<void> {
   }
 }
 
+/** HOLD(serial-v1): asks the account server's /health. Not called by active screens. */
 export async function checkProServer(): Promise<boolean> {
   try {
     serverAvailable = await proServerAvailable();
@@ -68,13 +75,14 @@ export async function checkProServer(): Promise<boolean> {
   return serverAvailable;
 }
 
-/** Heartbeat. Throws on failure so callers can show why; the status is refreshed either way. */
+/** Renews the serial token if it is due. Throws on failure so callers can show why. */
 export async function syncPro(): Promise<SyncOutcome | null> {
   if (syncing) return null;
   syncing = true;
   try {
     const outcome = await proSync();
     status = outcome.status;
+    setProfilePlan(status?.entitlement?.state === 'valid' ? 'pro' : 'free');
     return outcome;
   } catch (err) {
     if (proErrorCode(err) === 'SESSION_EXPIRED') await refreshProStatus();
@@ -89,33 +97,20 @@ export function setProStatus(next: ProStatus): void {
 }
 
 /**
- * Called once the vault is open: saves a sign-in made on the lock screen, then syncs in the
- * background (and every few hours while the app stays unlocked).
+ * Called once the vault is open. Asks the backend once: it renews the serial token only in the
+ * token's last 7 days (or when it ran out), and drops a sign-in left by builds before 2.1.50.
  */
 export async function onVaultUnlocked(): Promise<void> {
-  try {
-    await proCommitPending();
-  } catch {
-    // Nothing pending, or no backend (browser preview).
-  }
+  // HOLD(serial-v1): saving a lock-screen sign-in (proCommitPending) and the Cloud Sync of the
+  // vault (proSyncVault, at unlock and every 6 hours) are gone with the account sign-in.
   await refreshProStatus();
-  void checkProServer();
-  if (status?.signedIn || status?.license) {
-    // License-key activations (no account) refresh their 14-day token through the core API.
+  if (status?.signedIn || status?.licenseKeyMasked) {
     void syncPro().catch(() => {});
   }
-  if (status?.signedIn) void proSyncVault().catch(() => {});
-  if (syncTimer) clearInterval(syncTimer);
-  syncTimer = setInterval(() => {
-    if (status?.signedIn || status?.license) void syncPro().catch(() => {});
-    if (status?.signedIn) void proSyncVault().catch(() => {});
-  }, SYNC_INTERVAL_MS);
 }
 
-/** Vault locked or app signed out: keep the status only while its signed entitlement is valid. */
+/** Vault locked: keep the status only while its signed entitlement is valid. */
 export function onVaultLocked(): void {
-  if (syncTimer) clearInterval(syncTimer);
-  syncTimer = null;
   const ent = status?.entitlement;
   const cachedValid = ent?.state === 'valid';
   if (!cachedValid) {

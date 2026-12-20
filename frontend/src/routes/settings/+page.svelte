@@ -14,25 +14,22 @@
   import { getAppearance, setReduceMotion } from '$lib/stores/appearance.svelte';
   import { getUpdater, checkForUpdates, installUpdate } from '$lib/stores/updater.svelte';
   import { APP_VERSION, releaseNotesUrl, pricingUrl, KOFI_URL } from '$lib/appInfo';
-  import {
-    PRO_PRICING,
-    LICENSE_TERMS,
-    defaultCurrency,
-    displayPrice,
-    formatPrice,
-    type BillingInterval,
-    type Currency
-  } from '$lib/pro/pricing';
+  import { PRO_PRICING, defaultCurrency, formatPrice, serialPrice, type Currency } from '$lib/pro/pricing';
+  // HOLD(serial-v1): LICENSE_TERMS, displayPrice and BillingInterval (pricing v5.1 tiers).
   import { openExternalUrl } from '$lib/utils/url';
   import { errorText } from '$lib/errors';
 	import { getPerformancePrefs, setPerformancePrefs, type PerformancePrefs } from '$lib/api/performance';
   import { t, intlLocale } from '$lib/i18n/index.svelte';
-  import ProLoginForm from '$lib/components/ProLoginForm.svelte';
+  // HOLD(serial-v1): import ProLoginForm from '$lib/components/ProLoginForm.svelte';
   import ProGate from '$lib/components/ProGate.svelte';
-  import { getPro, refreshProStatus, checkProServer, syncPro, setProStatus } from '$lib/stores/pro.svelte';
-  import { proStartTrial, proAccount, proRevokeDevice, proLogout, proActivateLicense, proSyncVault, type ProDevice, type DeviceLimit, type SyncOutcome } from '$lib/api/pro';
+  import { getPro, refreshProStatus, syncPro } from '$lib/stores/pro.svelte';
+  import { proLogout, proActivateLicense } from '$lib/api/pro';
   import { proErrorMessage } from '$lib/pro/errors';
-  import ProTeamPanel from '$lib/components/ProTeamPanel.svelte';
+  // HOLD(serial-v1): account, trial, device list, Cloud Sync and Team (serial-only v2.1.50).
+  // import { checkProServer, setProStatus } from '$lib/stores/pro.svelte';
+  // import { proStartTrial, proAccount, proRevokeDevice, proSyncVault } from '$lib/api/proHold';
+  // import type { ProDevice, DeviceLimit, SyncOutcome } from '$lib/api/pro';
+  // import ProTeamPanel from '$lib/components/ProTeamPanel.svelte';
   import { SHORTCUT_GROUPS } from '$lib/shortcuts';
   import {
     PageHeader,
@@ -56,18 +53,20 @@
   const SUBCARD = 'border border-neutral-200 dark:border-neutral-800 rounded-lg p-5 bg-neutral-50 dark:bg-neutral-950';
   const MUTED = 'text-neutral-500 dark:text-neutral-400';
 
-  // ---- CATerm Pro account (Subscription tab) ----------------------------------------------
+  // ---- CATerm Pro serial (Pro & License tab) -----------------------------------------------
   const pro = getPro();
-  let showProLogin = $state(false);
-  let proDevices = $state<ProDevice[] | null>(null);
-  let proDeviceLimit = $state<number | null>(null);
-  let deviceLimit = $state<DeviceLimit | null>(null);
-  let proBusy = $state(false);
+  // HOLD(serial-v1): account sign-in dialog, device list and device-limit dialog.
+  // let showProLogin = $state(false);
+  // let proDevices = $state<ProDevice[] | null>(null);
+  // let proDeviceLimit = $state<number | null>(null);
+  // let deviceLimit = $state<DeviceLimit | null>(null);
+  // let proBusy = $state(false);
 
   $effect(() => {
     if (activeTab === 'subscription') {
+      // Local only: reads the stored token, no request to the licence server.
       void refreshProStatus();
-      void checkProServer();
+      // HOLD(serial-v1): void checkProServer(); (account server /health, used by the trial button)
     }
   });
 
@@ -89,125 +88,148 @@
     return ts ? new Date(ts * 1000).toLocaleString(intlLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '';
   }
 
-  const proState = $derived.by(() => {
+  // Serial number on this device (serial-only v2.1.50).
+  const serialState = $derived.by(() => {
     const status = pro.status;
-    if (!status?.signedIn) return null;
-    const ent = status.entitlement;
-    const lic = status.license;
+    if (!status?.licenseKeyMasked) return null;
     if (!status.keyConfigured) return { tone: 'amber', text: t('pro.account.stateKeyMissing') };
-    if (ent.state === 'valid') {
-      if (ent.tier === 'team') return { tone: 'sky', text: t('pro.account.stateTeamMember') };
-      if (lic?.status === 'trialing') {
-        const end = lic.trialEndsAt ?? ent.expiresAt;
-        const count = Math.max(0, Math.ceil((end - Date.now() / 1000) / 86400));
-        return { tone: 'sky', text: t('pro.account.stateTrial', { count }) };
-      }
-      if (lic?.status === 'cancelled') return { tone: 'amber', text: t('pro.account.stateCancelled', { date: formatProDate(lic.currentPeriodEnd) }) };
-      if (lic?.status === 'past_due') return { tone: 'amber', text: t('pro.account.statePastDue') };
-      return lic?.currentPeriodEnd
-        ? { tone: 'emerald', text: t('pro.account.stateActive', { date: formatProDate(lic.currentPeriodEnd) }) }
-        : { tone: 'emerald', text: t('pro.account.stateActiveNoDate') };
-    }
-    if (ent.state === 'expired' || (lic && !lic.entitled)) return { tone: 'rose', text: t('pro.account.stateExpired') };
-    if (ent.state === 'revalidationRequired' || ent.state === 'invalid' || lic) return { tone: 'amber', text: t('pro.account.stateNeedsSync') };
-    return { tone: 'neutral', text: t('pro.account.stateNoPlan') };
+    const ent = status.entitlement;
+    if (ent.state === 'valid') return { tone: 'emerald', text: t('pro.serial.stateActive') };
+    if (ent.state === 'expired' || ent.state === 'revalidationRequired') return { tone: 'amber', text: t('pro.renewal.state') };
+    return { tone: 'rose', text: t('pro.serial.stateInactive') };
   });
 
-  function handleOutcome(outcome: SyncOutcome | null, successText: string) {
-    if (!outcome) return;
-    if (outcome.deviceLimit) deviceLimit = outcome.deviceLimit;
-    else showToast(successText, 'success');
-  }
-
-  async function runProSync() {
-    proBusy = true;
+  /** Token ran out (offline too long): try to renew it now. */
+  async function renewSerial() {
     try {
-      const outcome = await syncPro();
-      let vaultSynced = false;
-      try {
-        vaultSynced = await proSyncVault();
-      } catch (e) {
-        console.warn('Vault sync skipped or failed:', e);
-      }
-      if (outcome?.deviceLimit) {
-        deviceLimit = outcome.deviceLimit;
-      } else if (vaultSynced) {
-        showToast(t('ui.settings.syncOk'), 'success');
-      } else {
-        handleOutcome(outcome, t('pro.account.synced'));
-      }
-    } catch (err) {
-      showToast(proErrorMessage(err), 'error');
-    } finally {
-      proBusy = false;
-    }
-  }
-
-  async function handleProSignedIn() {
-    showProLogin = false;
-    await refreshProStatus();
-    await runProSync();
-  }
-
-  async function startProTrial() {
-    if (!pro.status?.signedIn) {
-      showProLogin = true;
-      return;
-    }
-    proBusy = true;
-    try {
-      const outcome = await proStartTrial();
-      setProStatus(outcome.status);
-      handleOutcome(outcome, t('pro.account.trialStarted', { days: PRO_PRICING.trialDays }));
-    } catch (err) {
-      showToast(proErrorMessage(err), 'error');
-    } finally {
-      proBusy = false;
-    }
-  }
-
-  async function loadProDevices() {
-    try {
-      const details = await proAccount();
-      proDevices = details.devices;
-      proDeviceLimit = details.access?.deviceLimit ?? null;
+      await syncPro();
+      showToast(pro.isPro ? t('pro.renewal.renewed') : t('pro.renewal.notRenewed'), pro.isPro ? 'success' : 'info');
     } catch (err) {
       showToast(proErrorMessage(err), 'error');
     }
   }
 
-  async function removeProDevice(id: string) {
-    try {
-      await proRevokeDevice(id);
-      proDevices = proDevices?.filter((d) => d.id !== id) ?? null;
-      if (deviceLimit) {
-        deviceLimit = null;
-        await runProSync(); // a slot is free now: activate this device
-      }
-    } catch (err) {
-      showToast(proErrorMessage(err), 'error');
-    }
-  }
-
-  async function signOutPro() {
-    const ok = await confirmModal(
-      t('pro.account.signOutConfirm'),
-      t('pro.account.signOutTitle'),
-      true,
-      t('pro.account.signOut'),
-      t('common.cancel')
-    );
-    if (!ok) return;
-    try {
-      await proLogout();
-      setProfilePlan('free');
-      proDevices = null;
-      await refreshProStatus();
-      showToast('Signed out of Pro account. Switched to Free Mode.', 'info');
-    } catch (err) {
-      showToast(proErrorMessage(err), 'error');
-    }
-  }
+  // HOLD(serial-v1): account plan state, account sync + Cloud Sync, sign-in, trial, device list
+  // and account sign-out (serial-only v2.1.50 has no account).
+  // const proState = $derived.by(() => {
+  //   const status = pro.status;
+  //   if (!status?.signedIn) return null;
+  //   const ent = status.entitlement;
+  //   const lic = status.license;
+  //   if (!status.keyConfigured) return { tone: 'amber', text: t('pro.account.stateKeyMissing') };
+  //   if (ent.state === 'valid') {
+  //     if (ent.tier === 'team') return { tone: 'sky', text: t('pro.account.stateTeamMember') };
+  //     if (lic?.status === 'trialing') {
+  //       const end = lic.trialEndsAt ?? ent.expiresAt;
+  //       const count = Math.max(0, Math.ceil((end - Date.now() / 1000) / 86400));
+  //       return { tone: 'sky', text: t('pro.account.stateTrial', { count }) };
+  //     }
+  //     if (lic?.status === 'cancelled') return { tone: 'amber', text: t('pro.account.stateCancelled', { date: formatProDate(lic.currentPeriodEnd) }) };
+  //     if (lic?.status === 'past_due') return { tone: 'amber', text: t('pro.account.statePastDue') };
+  //     return lic?.currentPeriodEnd
+  //       ? { tone: 'emerald', text: t('pro.account.stateActive', { date: formatProDate(lic.currentPeriodEnd) }) }
+  //       : { tone: 'emerald', text: t('pro.account.stateActiveNoDate') };
+  //   }
+  //   if (ent.state === 'expired' || (lic && !lic.entitled)) return { tone: 'rose', text: t('pro.account.stateExpired') };
+  //   if (ent.state === 'revalidationRequired' || ent.state === 'invalid' || lic) return { tone: 'amber', text: t('pro.account.stateNeedsSync') };
+  //   return { tone: 'neutral', text: t('pro.account.stateNoPlan') };
+  // });
+  //
+  // function handleOutcome(outcome: SyncOutcome | null, successText: string) {
+  //   if (!outcome) return;
+  //   if (outcome.deviceLimit) deviceLimit = outcome.deviceLimit;
+  //   else showToast(successText, 'success');
+  // }
+  //
+  // async function runProSync() {
+  //   proBusy = true;
+  //   try {
+  //     const outcome = await syncPro();
+  //     let vaultSynced = false;
+  //     try {
+  //       vaultSynced = await proSyncVault();
+  //     } catch (e) {
+  //       console.warn('Vault sync skipped or failed:', e);
+  //     }
+  //     if (outcome?.deviceLimit) {
+  //       deviceLimit = outcome.deviceLimit;
+  //     } else if (vaultSynced) {
+  //       showToast(t('ui.settings.syncOk'), 'success');
+  //     } else {
+  //       handleOutcome(outcome, t('pro.account.synced'));
+  //     }
+  //   } catch (err) {
+  //     showToast(proErrorMessage(err), 'error');
+  //   } finally {
+  //     proBusy = false;
+  //   }
+  // }
+  //
+  // async function handleProSignedIn() {
+  //   showProLogin = false;
+  //   await refreshProStatus();
+  //   await runProSync();
+  // }
+  //
+  // async function startProTrial() {
+  //   if (!pro.status?.signedIn) {
+  //     showProLogin = true;
+  //     return;
+  //   }
+  //   proBusy = true;
+  //   try {
+  //     const outcome = await proStartTrial();
+  //     setProStatus(outcome.status);
+  //     handleOutcome(outcome, t('pro.account.trialStarted', { days: PRO_PRICING.trialDays }));
+  //   } catch (err) {
+  //     showToast(proErrorMessage(err), 'error');
+  //   } finally {
+  //     proBusy = false;
+  //   }
+  // }
+  //
+  // async function loadProDevices() {
+  //   try {
+  //     const details = await proAccount();
+  //     proDevices = details.devices;
+  //     proDeviceLimit = details.access?.deviceLimit ?? null;
+  //   } catch (err) {
+  //     showToast(proErrorMessage(err), 'error');
+  //   }
+  // }
+  //
+  // async function removeProDevice(id: string) {
+  //   try {
+  //     await proRevokeDevice(id);
+  //     proDevices = proDevices?.filter((d) => d.id !== id) ?? null;
+  //     if (deviceLimit) {
+  //       deviceLimit = null;
+  //       await runProSync(); // a slot is free now: activate this device
+  //     }
+  //   } catch (err) {
+  //     showToast(proErrorMessage(err), 'error');
+  //   }
+  // }
+  //
+  // async function signOutPro() {
+  //   const ok = await confirmModal(
+  //     t('pro.account.signOutConfirm'),
+  //     t('pro.account.signOutTitle'),
+  //     true,
+  //     t('pro.account.signOut'),
+  //     t('common.cancel')
+  //   );
+  //   if (!ok) return;
+  //   try {
+  //     await proLogout();
+  //     setProfilePlan('free');
+  //     proDevices = null;
+  //     await refreshProStatus();
+  //     showToast('Signed out of Pro account. Switched to Free Mode.', 'info');
+  //   } catch (err) {
+  //     showToast(proErrorMessage(err), 'error');
+  //   }
+  // }
 
   async function releaseKeyDevice() {
     const ok = await confirmModal(
@@ -228,10 +250,10 @@
     }
   }
 
-  // Alias for the GCC Cloud Hub "Keluar Akun" button (reuses the guarded sign-out flow).
-  function handleProLogout() {
-    signOutPro();
-  }
+  // HOLD(serial-v1): alias for the GCC Cloud Hub "Keluar Akun" button.
+  // function handleProLogout() {
+  //   signOutPro();
+  // }
 
   let licenseInput = $state('');
   let licenseBusy = $state(false);
@@ -239,7 +261,7 @@
   async function handleActivateLicense(keyToUse?: string) {
     const key = (keyToUse || licenseInput).trim();
     if (!key) {
-      showToast('Please enter a license key.', 'error');
+      showToast(t('pro.serial.enterKey'), 'error');
       return;
     }
     licenseBusy = true;
@@ -248,7 +270,7 @@
       setProfilePlan('pro');
       await refreshProStatus();
       licenseInput = '';
-      showToast('License activated! CATerm Pro features unlocked.', 'success');
+      showToast(t('pro.serial.activated'), 'success');
     } catch (err) {
       showToast(proErrorMessage(err), 'error');
     } finally {
@@ -260,11 +282,12 @@
   const INPUT = 'w-full px-3 py-2 bg-neutral-50 dark:bg-neutral-950 border border-neutral-300 dark:border-neutral-800 rounded text-sm text-neutral-900 dark:text-white focus:outline-none focus:border-sky-500';
   const EYE_BUTTON = 'absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors p-1';
 
-  // Subscription tab
-  let billing = $state<BillingInterval>('monthly');
-  // Pricing v5.1: USD only, Creem is the only gateway.
+  // Pro & License tab: one lifetime serial price, rupiah in the Indonesian interface.
   const currency: Currency = defaultCurrency();
-  const subscriptionPrice = $derived(displayPrice(PRO_PRICING.subscription[billing], currency));
+  const price = $derived(serialPrice(currency));
+  // HOLD(serial-v1): subscription billing toggle (pricing v5.1).
+  // let billing = $state<BillingInterval>('monthly');
+  // const subscriptionPrice = $derived(displayPrice(PRO_PRICING.subscription[billing], currency));
   // Active-plan card. The licence only carries `tier` + `currentPeriodEnd` (no SKU price or
   // interval), so the card shows the validity date instead of guessing a price.
   const activeTier = $derived((pro.status?.license?.tier ?? '').toLowerCase());
@@ -280,12 +303,15 @@
           : t('settings.subscription.activePlanPro')
   );
   const proFeatures = $derived([
-    t('settings.subscription.featureSync', { devices: PRO_PRICING.syncDevices }),
+    t('settings.subscription.featureOnce'),
+    t('settings.subscription.featureDevice'),
+    t('settings.subscription.featureUpdates', { major: PRO_PRICING.serial.updatesMajor }),
+    t('settings.subscription.featureTools'),
     t('settings.subscription.featureAi'),
-    t('settings.subscription.featureTeam', { extra: PRO_PRICING.maxMembers - 1, members: PRO_PRICING.maxMembers }),
-    t('settings.subscription.featureLogs'),
+    t('settings.subscription.featureNoTelemetry'),
     t('settings.subscription.featureCommunity')
   ]);
+  // HOLD(serial-v1): featureSync, featureTeam, featureLogs (Cloud Sync and Team).
 
   const TABS = ['profile', 'updates', 'ai', 'subscription', 'security', 'backup', 'performance', 'shortcuts'] as const;
   type SettingsTab = (typeof TABS)[number];
@@ -614,7 +640,7 @@
     {#if !pro.isPro}
       <div class="{SUBCARD} space-y-4">
         <div>
-          <p class="text-sm font-semibold text-neutral-900 dark:text-white">Aktivasi License Key</p>
+          <p class="text-sm font-semibold text-neutral-900 dark:text-white">{t('pro.serial.title')}</p>
           <p class="{MUTED} text-xs mt-0.5">{t('ui.settings.proActivateHint')}</p>
         </div>
 
@@ -622,7 +648,7 @@
           <Input
             type="text"
             bind:value={licenseInput}
-            placeholder="e.g. CATM99-R64108-3"
+            placeholder={t('pro.serial.placeholder')}
             class="font-mono uppercase flex-1"
           />
           <Button
@@ -634,7 +660,7 @@
             size="md"
             class="shrink-0"
           >
-            Aktivasi Lisensi
+            {t('settings.subscription.activateLicense')}
           </Button>
         </div>
 
@@ -654,7 +680,8 @@
       </div>
     {/if}
 
-    <!-- Akun GCC Cloud Hub (login email+password, reuse ProLoginForm inline) -->
+    <!-- HOLD(serial-v1): GCC Cloud Hub account (email + password sign-in).
+    [[ Akun GCC Cloud Hub (login email+password, reuse ProLoginForm inline) ]]
     <div class="{SUBCARD} space-y-4">
       <p class="text-sm font-semibold text-neutral-900 dark:text-white flex items-center gap-2">
         <span>☁️</span>
@@ -681,7 +708,7 @@
         <ProLoginForm onSignedIn={handleProSignedIn} />
       {/if}
     </div>
-
+    -->
     <!-- PRO Ambient Underglow Lighting Card -->
     <AmbientSettingsCard defaultAccent="#ef4444" appName="CATerm" />
   {:else if activeTab === 'updates'}
@@ -799,7 +826,37 @@
         <p class="{MUTED} text-sm mt-1">{t('settings.subscription.subtitle')}</p>
       </div>
 
-      <!-- CATerm Pro account on this device -->
+      <!-- Serial number on this device (serial-only v2.1.50) -->
+      {#if pro.status?.licenseKeyMasked}
+        {@const ent = pro.status.entitlement}
+        <div class="{SUBCARD} space-y-2">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-neutral-900 dark:text-white">{t('pro.serial.onThisDevice')}</p>
+              <p class="text-xs font-mono {MUTED} mt-0.5">{pro.status.licenseKeyMasked}</p>
+              {#if serialState}
+                <Badge variant={serialState.tone === 'emerald' ? 'success' : serialState.tone === 'amber' ? 'warning' : 'danger'} size="sm" class="mt-1.5">
+                  {serialState.text}
+                </Badge>
+              {/if}
+            </div>
+            {#if pro.needsRenewal}
+              <Button type="button" onclick={renewSerial} disabled={pro.syncing} loading={pro.syncing} variant="neutral" size="sm" class="shrink-0">
+                {t('pro.renewal.retry')}
+              </Button>
+            {/if}
+          </div>
+          {#if ent.state === 'valid'}
+            <p class="text-[11px] text-neutral-500">{t('pro.renewal.tokenUntil', { date: formatProDate(ent.expiresAt) })}</p>
+          {/if}
+          {#if pro.needsRenewal}
+            <p class="text-xs text-amber-700 dark:text-amber-300" role="status">{t('pro.renewal.needed')}</p>
+          {/if}
+        </div>
+      {/if}
+
+      <!-- HOLD(serial-v1): CATerm account card (sign in, sync, devices, sign out).
+      [[ CATerm Pro account on this device ]]
       <div class="{SUBCARD} space-y-3">
         {#if !pro.status?.signedIn}
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -868,11 +925,13 @@
           {/if}
         {/if}
       </div>
+      -->
 
-      <!-- License key activation moved to the Profile tab (next to the PRO feature). -->
+      <!-- HOLD(serial-v1): Team panel.
       {#if pro.status?.signedIn && !pro.status.pending}
         <ProTeamPanel onOutcome={handleOutcome} />
       {/if}
+      -->
 
       {#if pro.isPro}
         <!-- Active Pro / Lifetime Billing Overview (No need to show upgrade pricing cards) -->
@@ -905,7 +964,7 @@
                   ? t('settings.subscription.activeFounderNote')
                   : activeIsLifetime
                     ? t('settings.subscription.activeLifetimeNote')
-                    : t('settings.subscription.activeDevices', { devices: proDeviceLimit || PRO_PRICING.syncDevices })}
+                    : t('pro.serial.oneDevice')}
               </p>
             </div>
           </div>
@@ -913,30 +972,30 @@
           <!-- Billing Info Grid -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <div class="bg-white/60 dark:bg-neutral-950/60 rounded-lg p-3 border border-neutral-200 dark:border-neutral-800/80">
-              <span class="text-neutral-500 dark:text-neutral-400 block text-[11px]">Customer Account</span>
-              <span class="font-semibold text-neutral-900 dark:text-white block mt-0.5 truncate">{pro.status?.account?.email || 'Registered User'}</span>
+              <span class="text-neutral-500 dark:text-neutral-400 block text-[11px]">{t('pro.serial.label')}</span>
+              <span class="font-mono font-semibold text-neutral-900 dark:text-white block mt-0.5 truncate">{pro.status?.licenseKeyMasked || '—'}</span>
             </div>
             <div class="bg-white/60 dark:bg-neutral-950/60 rounded-lg p-3 border border-neutral-200 dark:border-neutral-800/80">
-              <span class="text-neutral-500 dark:text-neutral-400 block text-[11px]">Device Seats</span>
+              <span class="text-neutral-500 dark:text-neutral-400 block text-[11px]">{t('pro.serial.deviceLabel')}</span>
               <span class="font-semibold text-neutral-900 dark:text-white block mt-0.5">
-                {proDevices ? proDevices.length : 1} / {proDeviceLimit || 5} Devices Used
+                {t('pro.serial.oneDevice')}
               </span>
             </div>
             <div class="bg-white/60 dark:bg-neutral-950/60 rounded-lg p-3 border border-neutral-200 dark:border-neutral-800/80">
-              <span class="text-neutral-500 dark:text-neutral-400 block text-[11px]">License Signature</span>
+              <span class="text-neutral-500 dark:text-neutral-400 block text-[11px]">{t('pro.serial.signatureLabel')}</span>
               <span class="font-mono text-neutral-900 dark:text-white block mt-0.5 truncate">
-                Ed25519 v1 (Verified Offline)
+                {t('pro.serial.signatureValue')}
               </span>
             </div>
           </div>
 
           <!-- Active Features Checklist -->
           <div class="pt-2">
-            <p class="text-xs font-semibold text-neutral-900 dark:text-white mb-2">Entitlements & Included Features:</p>
+            <p class="text-xs font-semibold text-neutral-900 dark:text-white mb-2">{t('settings.subscription.includedTitle')}</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-neutral-700 dark:text-neutral-300">
               <div class="flex items-center gap-2">
                 <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
-                <span>End-to-end encrypted cloud sync</span>
+                <span>{t('settings.subscription.featureTools')}</span>
               </div>
               <div class="flex items-center gap-2">
                 <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
@@ -944,11 +1003,11 @@
               </div>
               <div class="flex items-center gap-2">
                 <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
-                <span>Team Session & Tag Sharing</span>
+                <span>{t('settings.subscription.featureUpdates', { major: PRO_PRICING.serial.updatesMajor })}</span>
               </div>
               <div class="flex items-center gap-2">
                 <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
-                <span>Multi-Platform License (Desktop & Android)</span>
+                <span>{t('settings.subscription.featureNoTelemetry')}</span>
               </div>
             </div>
           </div>
@@ -976,25 +1035,23 @@
             </div>
 
 
-            <!-- Model A: License Key, 1 device (offline HWID) -->
+            <!-- Serial number: pay once, 1 device, offline HWID activation -->
             <div class="space-y-2">
               <p class="text-xs font-semibold text-neutral-900 dark:text-white">
-                {t('settings.subscription.licenseTitle', { devices: PRO_PRICING.license.devices })}
+                {t('settings.subscription.serialTitle', { devices: PRO_PRICING.serial.devices })}
               </p>
+              <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-bold text-neutral-900 dark:text-white">{price}</span>
+                <span class="text-sm text-neutral-500">{t('settings.subscription.payOnce')}</span>
+              </div>
+              <!-- HOLD(serial-v1): License Key lifetime / yearly / monthly price list (pricing v5.1).
               <ul class="space-y-1 text-xs">
                 {#each LICENSE_TERMS as term (term)}
-                  {@const price = displayPrice(PRO_PRICING.license[term], currency)}
-                  <li class="flex items-baseline justify-between gap-2">
-                    <span class="text-neutral-700 dark:text-neutral-300">{t(`settings.subscription.license_${term}`)}</span>
-                    <span class="flex items-baseline gap-1.5">
-                      {#if price.original}
-                        <span class="text-neutral-400 line-through">{price.original}</span>
-                      {/if}
-                      <span class="font-semibold text-neutral-900 dark:text-white">{price.current}</span>
-                    </span>
-                  </li>
+                  {@const price = displayPrice(HELD_PRICING.license[term], currency)}
+                  ...
                 {/each}
               </ul>
+              -->
 
               <!-- License key input (Model A: offline HWID activation) -->
               {#if !pro.isPro}
@@ -1006,7 +1063,7 @@
                     <Input
                       type="text"
                       bind:value={licenseInput}
-                      placeholder="e.g. CATM99-R64108-3"
+                      placeholder={t('pro.serial.placeholder')}
                       class="font-mono uppercase flex-1"
                       disabled={licenseBusy}
                     />
@@ -1048,7 +1105,8 @@
               {/if}
             </div>
 
-            <!-- Model B: Subscription, 5 devices (GCC cloud account) -->
+            <!-- HOLD(serial-v1): subscription (5 devices, cloud account) and its gateway note.
+            [[ Model B: Subscription, 5 devices (GCC cloud account) ]]
             <div class="space-y-2">
               <p class="text-xs font-semibold text-neutral-900 dark:text-white">
                 {t('settings.subscription.subscriptionTitle', { devices: PRO_PRICING.subscription.devices })}
@@ -1089,6 +1147,8 @@
             </div>
 
             <p class="text-[11px] text-neutral-500">{t('settings.subscription.gatewayNote', { gateway: PRO_PRICING.gateway[currency] })}</p>
+            -->
+            <p class="text-[11px] text-neutral-500">{t('settings.subscription.buyNote')}</p>
 
             <ul class="space-y-1.5 text-xs text-neutral-700 dark:text-neutral-300">
               {#each proFeatures as feature (feature)}
@@ -1099,6 +1159,19 @@
               {/each}
             </ul>
 
+            {#if !pro.isPro}
+              <Button
+                type="button"
+                onclick={() => openExternalUrl(pricingUrl())}
+                class="w-full"
+                variant="primary"
+                size="lg"
+              >
+                {t('settings.subscription.buySerial', { price })}
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+              </Button>
+            {/if}
+            <!-- HOLD(serial-v1): trial button, Subscribe button, trial note and checkout hint.
             <div class="flex flex-col sm:flex-row gap-2">
               {#if pro.serverAvailable === false}
                 <Button disabled class="flex-1 w-full" variant="outline" size="lg" title={t('settings.subscription.comingSoon')}>
@@ -1106,7 +1179,7 @@
                   <span class="block text-[11px] font-normal">{t('settings.subscription.comingSoon')}</span>
                 </Button>
               {:else if !pro.status?.license}
-                <!-- Signed out: opens Pro Login first. A license (trial or paid) hides the trial. -->
+                [[ Signed out: opens Pro Login first. A license (trial or paid) hides the trial. ]]
                 <Button type="button" onclick={startProTrial} disabled={proBusy} loading={proBusy} class="flex-1 w-full" variant="info" size="lg">
                   {t('settings.subscription.startTrial', { days: PRO_PRICING.trialDays })}
                 </Button>
@@ -1126,6 +1199,7 @@
             {#if pro.status?.signedIn}
               <p class="text-[11px] text-neutral-500">{t('pro.account.checkoutHint')}</p>
             {/if}
+            -->
           </div>
         </div>
       {/if}
@@ -1454,6 +1528,7 @@
       </div>
     </Card>
   {/if}
+  <!-- HOLD(serial-v1): account sign-in dialog and device-limit dialog (both need the account).
   <Modal bind:open={showProLogin} size="sm" title={t('pro.account.signInOrRegister')}>
     <ProLoginForm onSignedIn={handleProSignedIn} />
   </Modal>
@@ -1487,4 +1562,5 @@
       <Button type="button" variant="neutral" size="sm" onclick={() => (deviceLimit = null)}>{t('common.close')}</Button>
     {/snippet}
   </Modal>
+  -->
 </div>

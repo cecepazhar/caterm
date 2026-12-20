@@ -91,9 +91,35 @@ jobs:
             - **Linux:** `.deb` and `.AppImage` (x86_64)
 
             ### 🛡️ Verification:
-            - Zero-Knowledge Vault (Argon2id + AES-256-GCM)
-            - Ed25519 Cryptographically Signed Binaries
-            - 100% Native Rust & Svelte 5 Engine
+            - `SHA256SUMS.txt` lists the SHA-256 of every file in this release.
+            - The Windows installer is not code-signed yet: Windows SmartScreen will warn. See
+              [docs/install-windows.md](https://github.com/cecepazhar/caterm/blob/main/docs/install-windows.md)
+              to check the SHA-256 and run it.
+            - Updater packages are signed (minisign); the app verifies them before installing.
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
+
+  # One SHA256SUMS.txt for every asset of the release, computed from the files as GitHub serves
+  # them, so a buyer can check an installer that is not code-signed yet (docs/install-windows.md).
+  checksums:
+    needs: release
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Compute and upload SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir assets
+          cd assets
+          find . -maxdepth 1 -type f ! -name SHA256SUMS.txt -printf '%P\n' \
+            | LC_ALL=C sort \
+            | xargs -d '\n' sha256sum > ../SHA256SUMS.txt
+          cd ..
+          cat SHA256SUMS.txt
+          test -s SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber

@@ -24,9 +24,10 @@
 | **Networking & Ops** | Port Forwarding & Tunnels | Production Ready | Local, Remote, and Dynamic SOCKS5 tunnels |
 | | Agentless Server Monitoring | Production Ready | Real-time CPU, RAM, Disk, Load metrics |
 | | Network Diagnostics & Mesh | Production Ready | Latency matrix, ICMP/TCP ping, port scanner |
-| **Commercial Tier** | Ed25519 GCC Pro Licensing | Production Ready | Hardware-bound, monotonic clock validation. Serial-key (license key) activation via GCC core `/api/v1/licenses/*` diverifikasi end-to-end 18 Des 2026 (key `CATM99-XXXXXX-X`, tier `lifetime`, features `["pro"]`, expires ~20 Des 2026). Guard backend `require_pro()` ditegakkan di command Pro diagnostics, AI hosted, dan Security Suite (blocker #1); Directory Sync belum. |
-| | Zero-Knowledge Cloud Sync | Deferred (Coming Soon Q1 2027) | Client-side envelope encryption ada; gate `cloud_sync` feature sudah ada, tetapi tidak dijual/dikirim di v1. |
-| | Team Space | Deferred (Coming Soon Q1 2027) | API team ada; tidak dijual di v1. |
+| **Commercial Tier** | Ed25519 GCC Pro Licensing | Production Ready | Hardware-bound, monotonic clock validation. Serial-key (license key) activation via GCC core `/api/v1/licenses/*` diverifikasi end-to-end 18 Des 2026 (key `CATM99-XXXXXX-X`, tier `lifetime`, features `["pro"]`, expires ~20 Des 2026). Guard backend `require_pro()` ditegakkan di semua command Pro: diagnostics, AI hosted, Security Suite, dan Directory Sync. v2.1.50: serial saja, token diperpanjang hanya pada 7 hari terakhir (`RENEW_WINDOW_SECS`). |
+| | Zero-Knowledge Cloud Sync | Held (`HOLD(serial-v1)`) | Kode ada; command `pro_sync_vault` tidak terdaftar di v2.1.50. |
+| | Team Space & login akun | Held (`HOLD(serial-v1)`) | 17 command akun/Team/trial/AI usage tidak terdaftar; UI-nya dikomentari. |
+| | Harga di aplikasi | v2.1.50 | Serial lifetime $29 / Rp 299.000, 1 perangkat, update 2.x (`frontend/src/lib/pro/pricing.ts`). |
 | | Checkout online (ProUpgradeModal / open_checkout_external / webhook Mayar-Ko-fi) | Deferred (out of scope v1) | Fokus v1 = serial number dibeli di luar (manual). |
 | | Code signing Windows (Authenticode) | Belum | SmartScreen akan memperingatkan. |
 | **Platforms & Packaging** | Linux (.rpm, .deb, .AppImage) | Production Ready | Tested on Fedora 40/41, Debian, Ubuntu |
@@ -42,13 +43,14 @@
 
 ## 3. Belum Selesai / Perlu Verifikasi Manual (audit 18 Des 2026)
 - [x] Guard backend Pro (`require_pro()`) ditegakkan di 9 command `run_*` diagnostics, AI hosted, dan 11 command Security Suite (blocker #1) — diverifikasi `cargo test -p caterm-core --lib pro` (40 passed) dan smoke test serial key nyata.
-- [ ] Directory & Broadcast Sync (`plan_sync`, `execute_sync`, `start_watch`) masih hanya dijaga `ProGate` di UI; belum ada `require_pro()` di backend.
-- [ ] 11 command Security Suite (`commands_pro_security::*`) belum ada di `build.rs` COMMANDS dan `capabilities/default.json`, jadi kemungkinan ditolak ACL saat runtime; arch test belum memeriksa command di luar `commands::`.
+- [x] Directory & Broadcast Sync (`plan_sync`, `execute_sync`, `start_watch`) kini memanggil `require_pro()`; arch test menjaganya (20 Des 2026).
+- [x] 11 command Security Suite diberi izin ACL (`build.rs` COMMANDS + `capabilities/default.json`); arch test kini ikut membaca `commands_pro_security::` (20 Des 2026). Uji fitur di aplikasi Pro: belum.
 - [x] Serial-key (license key) activation end-to-end terverifikasi terhadap GCC nyata (key `CATM99-XXXXXX-X`, tier `lifetime`).
 - [ ] Uji login SSH 2FA di server nyata (`pam_google_authenticator`; password+OTP, publickey+OTP).
 - [ ] Uji GUI lisensi (aktivasi, revoke, batas device) lewat UI desktop; transaksi pembayaran live (Mayar/Ko-fi) — **out of scope v1** (fokus serial number dibeli manual).
 - [ ] Code signing Windows (Authenticode) belum ada; macOS notarization bergantung secret Apple di CI.
 - [ ] macOS `.dmg` belum dibangun/diuji; Android masih Beta.
-- [ ] Cloud Sync & Team Space = "Coming Soon (Q1 2027)" (deferred).
-- [ ] `SHA256SUMS.txt` masih v2.1.18 — harus diregenerasi saat rilis v2.1.49.
+- [ ] Cloud Sync, Team Space, login akun, trial = ditahan (`HOLD(serial-v1)`), v2.1.50 menjual serial saja.
+- [ ] Uji aplikasi desktop v2.1.50: layar kunci tanpa login, Settings → Pro & Lisensi, aktivasi serial uji baru, splash.
+- [x] `SHA256SUMS.txt` kini dibuat otomatis oleh job `checksums` di `release.yml` dan diunggah ke GitHub Release; file lama (v2.1.18) di root dihapus (20 Des 2026).
 - [x] Arch test `splash_ready`/`splash_step` (build.rs COMMANDS) gagal sejak commit `9bc5669` — diperbaiki 20 Des 2026 (COMMANDS + izin ACL); uji visual splash di aplikasi belum.

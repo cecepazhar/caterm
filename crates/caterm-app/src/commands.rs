@@ -876,10 +876,11 @@ pub async fn ai_dispatch_task_with_skill(
 
 // ---- Hosted AI (CATerm Pro pooled quota via OmniRoute) -------------------------------------
 
-#[tauri::command]
-pub async fn pro_ai_usage() -> Result<caterm_core::pro::ProAiUsage, CatermError> {
-    run_blocking(caterm_core::pro::ai_usage).await
-}
+// HOLD(serial-v1): pro_ai_usage is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_ai_usage() -> Result<caterm_core::pro::ProAiUsage, CatermError> {
+//     run_blocking(caterm_core::pro::ai_usage).await
+// }
 
 // ---- Crash reporting (opt-in, local-first — caterm-crash-reporting-spec-v1.md) -------------
 
@@ -956,6 +957,11 @@ pub async fn ai_execute_step(
     run_blocking(move || ai::execute_plan_step(&host_id, &command)).await
 }
 
+// ---- Pro-only Directory & Broadcast Sync (blocker #1, T0.7) ---------------------------------
+// The SFTP page wraps DirectorySync in ProGate; the backend checks the licence too.
+// stop_watch / list_watches stay free so a watcher can always be listed and stopped,
+// even after the licence lapses.
+
 #[tauri::command]
 pub async fn plan_sync(
     host_id: String,
@@ -963,6 +969,7 @@ pub async fn plan_sync(
     remote_dir: String,
     direction: sync::SyncDirection,
 ) -> Result<sync::SyncPlan, CatermError> {
+    caterm_core::pro::require_pro()?;
     run_blocking(move || sync::plan_sync(&host_id, &local_dir, &remote_dir, direction)).await
 }
 
@@ -972,6 +979,7 @@ pub async fn execute_sync(
     plan: sync::SyncPlan,
     direction: sync::SyncDirection,
 ) -> Result<sync::SyncStats, CatermError> {
+    caterm_core::pro::require_pro()?;
     run_blocking(move || sync::execute_sync(&host_id, &plan, direction)).await
 }
 
@@ -981,6 +989,7 @@ pub async fn start_watch(
     local_dir: String,
     remote_dir: String,
 ) -> Result<sync::WatchHandle, CatermError> {
+    caterm_core::pro::require_pro()?;
     run_blocking(move || sync::start_watch(&host_id, &local_dir, &remote_dir)).await
 }
 
@@ -1018,63 +1027,72 @@ pub async fn pro_server_available() -> Result<bool, CatermError> {
     run_blocking(|| Ok(caterm_core::pro::server_available())).await
 }
 
-#[tauri::command]
-pub async fn pro_register(
-    email: String,
-    password: String,
-    name: String,
-    locale: String,
-) -> Result<(), CatermError> {
-    run_blocking(move || caterm_core::pro::register(&email, &password, &name, &locale)).await
-}
+// HOLD(serial-v1): pro_register is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_register(
+//     email: String,
+//     password: String,
+//     name: String,
+//     locale: String,
+// ) -> Result<(), CatermError> {
+//     run_blocking(move || caterm_core::pro::register(&email, &password, &name, &locale)).await
+// }
 
-#[tauri::command]
-pub async fn pro_resend_verification(email: String) -> Result<(), CatermError> {
-    run_blocking(move || caterm_core::pro::resend_verification(&email)).await
-}
+// HOLD(serial-v1): pro_resend_verification is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_resend_verification(email: String) -> Result<(), CatermError> {
+//     run_blocking(move || caterm_core::pro::resend_verification(&email)).await
+// }
 
-#[tauri::command]
-pub async fn pro_forgot_password(email: String, locale: String) -> Result<(), CatermError> {
-    run_blocking(move || caterm_core::pro::forgot_password(&email, &locale)).await
-}
+// HOLD(serial-v1): pro_forgot_password is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_forgot_password(email: String, locale: String) -> Result<(), CatermError> {
+//     run_blocking(move || caterm_core::pro::forgot_password(&email, &locale)).await
+// }
 
-#[tauri::command]
-pub async fn pro_login(
-    email: String,
-    password: String,
-) -> Result<caterm_core::pro::ProAccount, CatermError> {
-    run_blocking(move || caterm_core::pro::login(&email, &password)).await
-}
+// HOLD(serial-v1): pro_login is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_login(
+//     email: String,
+//     password: String,
+// ) -> Result<caterm_core::pro::ProAccount, CatermError> {
+//     run_blocking(move || caterm_core::pro::login(&email, &password)).await
+// }
 
-#[tauri::command]
-pub async fn pro_commit_pending() -> Result<bool, CatermError> {
-    run_blocking(caterm_core::pro::commit_pending).await
-}
+// HOLD(serial-v1): pro_commit_pending is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_commit_pending() -> Result<bool, CatermError> {
+//     run_blocking(caterm_core::pro::commit_pending).await
+// }
 
 #[tauri::command]
 pub async fn pro_sync() -> Result<caterm_core::pro::SyncOutcome, CatermError> {
     run_blocking(caterm_core::pro::sync).await
 }
 
-#[tauri::command]
-pub async fn pro_sync_vault() -> Result<bool, CatermError> {
-    run_blocking(caterm_core::pro::sync_vault).await
-}
+// HOLD(serial-v1): pro_sync_vault is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_sync_vault() -> Result<bool, CatermError> {
+//     run_blocking(caterm_core::pro::sync_vault).await
+// }
 
-#[tauri::command]
-pub async fn pro_start_trial() -> Result<caterm_core::pro::SyncOutcome, CatermError> {
-    run_blocking(caterm_core::pro::start_trial).await
-}
+// HOLD(serial-v1): pro_start_trial is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_start_trial() -> Result<caterm_core::pro::SyncOutcome, CatermError> {
+//     run_blocking(caterm_core::pro::start_trial).await
+// }
 
-#[tauri::command]
-pub async fn pro_account() -> Result<caterm_core::pro::AccountDetails, CatermError> {
-    run_blocking(caterm_core::pro::account_details).await
-}
+// HOLD(serial-v1): pro_account is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_account() -> Result<caterm_core::pro::AccountDetails, CatermError> {
+//     run_blocking(caterm_core::pro::account_details).await
+// }
 
-#[tauri::command]
-pub async fn pro_revoke_device(device_id: String) -> Result<(), CatermError> {
-    run_blocking(move || caterm_core::pro::revoke_device(&device_id)).await
-}
+// HOLD(serial-v1): pro_revoke_device is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_revoke_device(device_id: String) -> Result<(), CatermError> {
+//     run_blocking(move || caterm_core::pro::revoke_device(&device_id)).await
+// }
 
 #[tauri::command]
 pub async fn pro_logout() -> Result<(), CatermError> {
@@ -1088,51 +1106,58 @@ pub async fn pro_activate_license(
     run_blocking(move || caterm_core::pro::activate_license_key(&license_key)).await
 }
 
-#[tauri::command]
-pub async fn pro_team() -> Result<caterm_core::pro::ProTeamView, CatermError> {
-    run_blocking(caterm_core::pro::team).await
-}
+// HOLD(serial-v1): pro_team is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_team() -> Result<caterm_core::pro::ProTeamView, CatermError> {
+//     run_blocking(caterm_core::pro::team).await
+// }
 
-#[tauri::command]
-pub async fn pro_team_invite(
-    email: String,
-    locale: String,
-) -> Result<caterm_core::pro::ProTeamView, CatermError> {
-    run_blocking(move || caterm_core::pro::team_invite(&email, &locale)).await
-}
+// HOLD(serial-v1): pro_team_invite is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_team_invite(
+//     email: String,
+//     locale: String,
+// ) -> Result<caterm_core::pro::ProTeamView, CatermError> {
+//     run_blocking(move || caterm_core::pro::team_invite(&email, &locale)).await
+// }
 
-#[tauri::command]
-pub async fn pro_team_cancel_invite(
-    invite_id: String,
-) -> Result<caterm_core::pro::ProTeamView, CatermError> {
-    run_blocking(move || caterm_core::pro::team_cancel_invite(&invite_id)).await
-}
+// HOLD(serial-v1): pro_team_cancel_invite is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_team_cancel_invite(
+//     invite_id: String,
+// ) -> Result<caterm_core::pro::ProTeamView, CatermError> {
+//     run_blocking(move || caterm_core::pro::team_cancel_invite(&invite_id)).await
+// }
 
-#[tauri::command]
-pub async fn pro_team_remove_member(
-    account_id: String,
-) -> Result<caterm_core::pro::ProTeamView, CatermError> {
-    run_blocking(move || caterm_core::pro::team_remove_member(&account_id)).await
-}
+// HOLD(serial-v1): pro_team_remove_member is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_team_remove_member(
+//     account_id: String,
+// ) -> Result<caterm_core::pro::ProTeamView, CatermError> {
+//     run_blocking(move || caterm_core::pro::team_remove_member(&account_id)).await
+// }
 
-#[tauri::command]
-pub async fn pro_team_accept(
-    invitation_id: String,
-) -> Result<caterm_core::pro::ProTeamView, CatermError> {
-    run_blocking(move || caterm_core::pro::team_accept(&invitation_id)).await
-}
+// HOLD(serial-v1): pro_team_accept is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_team_accept(
+//     invitation_id: String,
+// ) -> Result<caterm_core::pro::ProTeamView, CatermError> {
+//     run_blocking(move || caterm_core::pro::team_accept(&invitation_id)).await
+// }
 
-#[tauri::command]
-pub async fn pro_team_decline(
-    invitation_id: String,
-) -> Result<caterm_core::pro::ProTeamView, CatermError> {
-    run_blocking(move || caterm_core::pro::team_decline(&invitation_id)).await
-}
+// HOLD(serial-v1): pro_team_decline is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_team_decline(
+//     invitation_id: String,
+// ) -> Result<caterm_core::pro::ProTeamView, CatermError> {
+//     run_blocking(move || caterm_core::pro::team_decline(&invitation_id)).await
+// }
 
-#[tauri::command]
-pub async fn pro_team_leave() -> Result<caterm_core::pro::ProTeamView, CatermError> {
-    run_blocking(caterm_core::pro::team_leave).await
-}
+// HOLD(serial-v1): pro_team_leave is not registered in v2.1.50 (serial-only release).
+// #[tauri::command]
+// pub async fn pro_team_leave() -> Result<caterm_core::pro::ProTeamView, CatermError> {
+//     run_blocking(caterm_core::pro::team_leave).await
+// }
 
 #[tauri::command]
 pub async fn submit_feedback(

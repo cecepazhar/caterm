@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pro-laptop-posture-scan"
+description = "Enables the pro_laptop_posture_scan command without any pre-configured scope."
+commands.allow = ["pro_laptop_posture_scan"]
+
+[[permission]]
+identifier = "deny-pro-laptop-posture-scan"
+description = "Denies the pro_laptop_posture_scan command without any pre-configured scope."
+commands.deny = ["pro_laptop_posture_scan"]

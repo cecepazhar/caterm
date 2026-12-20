@@ -9,7 +9,7 @@
 - **Platforms:** Linux (AppImage / Standalone), Windows (.exe / installer), macOS (Apple Silicon & Intel)
 - **Website URL:** [https://caterm.fathforce.com](https://caterm.fathforce.com) (or GCC CATerm App)
 - **Repository:** [https://github.com/cecepazhar/caterm](https://github.com/cecepazhar/caterm)
-- **Pricing:** Free forever (Local-first Community) / $10/month Pro (Promo $4.9/mo) / $9.9 License Key Lifetime (Promo $3.9) / $149 Founder All-Package (3 Apps Lifetime)
+- **Pricing:** Free forever (Local-first Community) / CATerm Pro serial number **$29 one-time** (Rp 299.000), 1 device, free updates for every 2.x release, no subscription, no account, no telemetry
 
 ---
 
@@ -28,9 +28,9 @@
 > - 🛡️ **Zero-Knowledge Local-First Architecture:** Master credentials, private keys, and session history stay on your local disk, encrypted via SQLCipher (AES-256) + Argon2id. Zero telemetry, zero tracking, zero cloud login lock-in.
 > - 🌐 **Unified VFS Storage Explorer:** True dual-pane file management across SFTP, Amazon S3, MinIO, Cloudflare R2, WebDAV, and FTP in one unified interface with transfer resume and background queueing.
 > - ⚡ **DevOps & SRE Diagnostics Lab:** Native, zero-dependency server diagnostics. Run Internet speedtests, QoS bufferbloat grading, Unixbench/sysbench scoring, and Mesh Matrix inter-node latency checks directly from your workstation without installing Python or external runtimes on remote servers.
-> - 👥 **Pro for Teams & P2P Envelope Sync:** 7-seat team sharing with zero-knowledge cryptographic envelopes (DEK/KEK architecture). Sync host entries and credentials peer-to-peer without intermediate servers reading your keys.
+> - 🔐 **CATerm Pro, pay once:** the DevOps diagnostics lab, the Security Suite (Blast Shield, Paste Sentinel, ephemeral SSH keys, Docker probe, integrity tripwire) and Directory & Broadcast Sync. One serial number, one device, verified offline — no account, no subscription, no telemetry.
 >
-> The desktop core is 100% free and local. For Product Hunt launch day, we're offering Pro License Key at **$3.9** (normal $9.9) and Cloud Subscription at **$4.9/mo** (normal $10/mo), plus the **Founder All-Package at $149** ($129 flash launch) covering 3 flagship apps (CATerm + CAMark + CAShell) with 7 devices each.
+> The desktop core is 100% free and local. CATerm Pro is a one-time **$29** serial number with free updates for all of 2.x.
 >
 > Would love your honest feedback, critique, and feature requests. What does your current server management setup look like?
 
@@ -76,6 +76,8 @@
 ---
 
 ## 5. Payment Gateway Configuration & Operational Guide
+
+> **HOLD(serial-v1), 20 Dec 2026:** the subscription and Founder tiers below are not sold in v2.1.50. Serial numbers are sold outside the app and issued from the GCC dashboard; this section is kept for reference only.
 
 CATerm supports both global and Indonesian regional payment pathways to maximize checkout conversion.
 

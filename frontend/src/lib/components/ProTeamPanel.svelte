@@ -1,9 +1,13 @@
 <script lang="ts">
+  // HOLD(serial-v1): not imported anywhere in v2.1.50 (serial-only release, no Team) and its
+  // Tauri commands are not registered. Kept as it is so it can be restored later.
+  //
   // Settings → Subscription → Team: the owner's team (invite, members, pending invites), the
   // team this account belongs to, and invitations addressed to it. Invitees need no Pro, only a
   // free CATerm account with the invited email (pricing notes §2 v1.3).
   import { Button } from '@cecepazhar/caui';
   import { onMount } from 'svelte';
+  import type { ProPerson, ProTeamView, SyncOutcome } from '$lib/api/pro';
   import {
     proTeam,
     proTeamInvite,
@@ -11,14 +15,11 @@
     proTeamRemoveMember,
     proTeamAccept,
     proTeamDecline,
-    proTeamLeave,
-    type ProPerson,
-    type ProTeamView,
-    type SyncOutcome
-  } from '$lib/api/pro';
+    proTeamLeave
+  } from '$lib/api/proHold';
   import { getPro, syncPro } from '$lib/stores/pro.svelte';
   import { proErrorMessage } from '$lib/pro/errors';
-  import { PRO_PRICING } from '$lib/pro/pricing';
+  import { HELD_PRICING as PRO_PRICING } from '$lib/pro/pricing';
   import { showToast, confirmModal } from '$lib/stores/uiNotifications.svelte';
   import { t, intlLocale, getLocale } from '$lib/i18n/index.svelte';
 

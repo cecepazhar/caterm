@@ -1,17 +1,14 @@
 <script lang="ts">
+  // HOLD(serial-v1): not imported anywhere in v2.1.50 (serial-only release, no account sign-in)
+  // and its Tauri commands are not registered. Kept as it is so it can be restored later.
+  //
   // Sign in / create account / forgot password for CATerm Pro. Used on the lock screen (before
   // the vault is open — the backend holds the session until unlock) and in Settings.
   // The Pro password is deliberately separate from the vault master password.
   import { Button } from '@cecepazhar/caui';
   import { t, getLocale } from '$lib/i18n/index.svelte';
-  import {
-    proLogin,
-    proRegister,
-    proResendVerification,
-    proForgotPassword,
-    proErrorCode,
-    type ProAccount
-  } from '$lib/api/pro';
+  import { proErrorCode, type ProAccount } from '$lib/api/pro';
+  import { proLogin, proRegister, proResendVerification, proForgotPassword } from '$lib/api/proHold';
   import { errorText } from '$lib/errors';
 
   let { onSignedIn }: { onSignedIn: (account: ProAccount) => void } = $props();

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pro-docker-probe-scan"
+description = "Enables the pro_docker_probe_scan command without any pre-configured scope."
+commands.allow = ["pro_docker_probe_scan"]
+
+[[permission]]
+identifier = "deny-pro-docker-probe-scan"
+description = "Denies the pro_docker_probe_scan command without any pre-configured scope."
+commands.deny = ["pro_docker_probe_scan"]

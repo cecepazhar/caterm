@@ -1,19 +1,25 @@
-//! CATerm Pro client: account session, device activation and offline license verification.
+//! CATerm Pro client: serial-number (license key) activation and offline licence verification.
 //!
-//! Server contract: `gcc/apps/gcc/internal/catermpro/API.md`. In short:
-//! - The Pro account (email + password) is separate from the vault master password. The
-//!   vault stays zero-knowledge; nothing sent to the server can decrypt it.
-//! - Signing in on the lock screen happens *before* the vault is unlocked, so the session is
-//!   held in memory ([`commit_pending`] persists it once the vault opens).
-//! - Entitlement is decided offline from an Ed25519-signed token the server re-issues on each
-//!   heartbeat (valid ≤ 14 days). The public key is compiled in; the client can verify but
-//!   never mint tokens.
+//! v2.1.50 sells serial numbers only (1 serial = 1 device, no account, subscription or
+//! telemetry). Server contract: GCC core `POST /api/v1/licenses/{activate,verify,deactivate}`.
+//! - [`activate_license_key`] binds the serial to this device's HWID; the server answers with
+//!   an Ed25519-signed token (GCC sets its lifetime: 30 days for CATerm). The public key is
+//!   compiled in; the client can verify but never mint tokens.
+//! - Entitlement is decided offline from that token on every launch ([`status`], [`is_pro`],
+//!   and [`require_pro`] in every Pro command).
+//! - [`sync`] renews the token only in its last 7 days (`RENEW_WINDOW_SECS`), so the app
+//!   costs the licence server about one request per device per month. A device offline for
+//!   longer than the token lifetime drops to Free until it reconnects.
+//! - [`logout`] ("Lepas perangkat ini") frees the device slot at once through
+//!   `/licenses/deactivate`. Moving a serial from the GCC dashboard takes effect when the old
+//!   device's token runs out.
 //!
-//! - Devices are counted per account: a Pro account may activate 5, a free account that is a
-//!   member of someone's team 1. Membership grants the `team` tier while the owner is entitled.
+//! HOLD(serial-v1): the account (email + password), Team, trial, Cloud Sync and hosted-AI
+//! usage functions below are kept but not reachable from the app — their Tauri commands are
+//! commented out in caterm-app (lib.rs, build.rs, capabilities/default.json).
 //!
 //! Errors are `CatermError::Pro` whose message is the server's stable code
-//! (`INVALID_CREDENTIALS`, `DEVICE_LIMIT_EXCEEDED`, `NETWORK`, ...) so the UI can translate it.
+//! (`INVALID_LICENSE_KEY`, `DEVICE_LIMIT_EXCEEDED`, `NETWORK`, ...) so the UI can translate it.
 
 use crate::error::{CatermError, DbError, ProError};
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -143,7 +149,7 @@ pub enum Entitlement {
         tier: String,
         features: Vec<String>,
     },
-    /// Token ran out (trial or period ended, or offline for more than 14 days).
+    /// Token ran out (offline for longer than the token lifetime, or the licence ended).
     Expired,
     /// The clock went backwards past the last time we saw: go online before trusting it.
     RevalidationRequired { reason: String },
@@ -1198,19 +1204,94 @@ fn apply_license_response(
     })
 }
 
-/// Heartbeat: activates this device (if a slot is free) and refreshes the offline token.
+/// D4 (serial-only v2.1.50): GCC issues a 30-day serial token and the app asks the licence
+/// server again only in the token's last 7 days, so opening CATerm often costs the server
+/// nothing — about one request per device per month. With today's 14-day tokens renewal starts
+/// on day 7.
+const RENEW_WINDOW_SECS: i64 = 7 * 24 * 3600;
+
+/// What [`sync`] has to do, decided without the network so it can be tested.
+#[derive(Debug, PartialEq)]
+enum SyncAction {
+    /// No serial on this device, or the stored one was revoked/released: nothing to renew.
+    Nothing,
+    /// The token is valid for more than [`RENEW_WINDOW_SECS`]: serve it, no request.
+    Fresh,
+    /// Renew through `POST /api/v1/licenses/verify`.
+    Renew,
+    /// HOLD(serial-v1): a session left by the account sign-in of builds before 2.1.50. This
+    /// build never calls the account API: the session is dropped locally (Free) and the user
+    /// enters a serial in Settings -> Pro.
+    DropAccountSession,
+}
+
+fn sync_action(state: Option<&StoredState>, entitlement: &Entitlement, now: i64) -> SyncAction {
+    let Some(state) = state else {
+        return SyncAction::Nothing;
+    };
+    if !state.refresh_token.is_empty() {
+        return SyncAction::DropAccountSession;
+    }
+    let has_key = state
+        .license
+        .as_ref()
+        .and_then(|l| l.get("license_key"))
+        .and_then(Value::as_str)
+        .is_some();
+    if !has_key {
+        return SyncAction::Nothing;
+    }
+    match entitlement {
+        Entitlement::Valid { expires_at, .. } if expires_at - now > RENEW_WINDOW_SECS => {
+            SyncAction::Fresh
+        }
+        // Last 7 days, ran out (e.g. offline for a month), or the clock went backwards.
+        Entitlement::Valid { .. }
+        | Entitlement::Expired
+        | Entitlement::RevalidationRequired { .. } => SyncAction::Renew,
+        // A build without the public key can never verify a token: asking is pointless.
+        Entitlement::Invalid { reason } if reason == "KEY_NOT_CONFIGURED" => SyncAction::Nothing,
+        // Database copied from another machine, or a damaged token: one verify settles it.
+        Entitlement::Invalid { .. } => SyncAction::Renew,
+        // Serial kept without a token: it was revoked, refunded or released earlier. Activating
+        // again is explicit (Settings -> Pro), so a revoked serial does not call on every launch.
+        Entitlement::None => SyncAction::Nothing,
+    }
+}
+
+/// Renews the serial token when `sync_action` says so; otherwise returns the local status
+/// without touching the network. Called once when the vault opens.
 pub fn sync() -> Result<SyncOutcome, CatermError> {
     let conn = open_db()?;
-    if let Some(state) = load_state(&conn)?
-        && state.refresh_token.is_empty()
-    {
-        // License-key activation without an account: refresh through the core API. Calling
-        // the account heartbeat here would try /auth/refresh and wipe the local licence.
-        return refresh_license_key(&conn, &state);
+    let state = load_state(&conn)?;
+    let entitlement = match &state {
+        Some(state) => {
+            let token = state
+                .token
+                .as_ref()
+                .map(|(p, s, v)| (p.as_str(), s.as_str(), *v));
+            evaluate(token, public_key, &hwid()?, state.last_seen, now()).0
+        }
+        None => Entitlement::None,
+    };
+    match (sync_action(state.as_ref(), &entitlement, now()), state) {
+        (SyncAction::Renew, Some(state)) => refresh_license_key(&conn, &state),
+        (SyncAction::DropAccountSession, _) => {
+            clear_local(&conn)?;
+            Ok(SyncOutcome {
+                status: self::status()?,
+                device_limit: None,
+            })
+        }
+        _ => Ok(SyncOutcome {
+            status: self::status()?,
+            device_limit: None,
+        }),
     }
-    let body = device_body(&hwid()?);
-    let (status, value) = authed(&conn, "POST", "/license/heartbeat", Some(&body))?;
-    apply_license_response(&conn, status, &value)
+    // HOLD(serial-v1): account heartbeat of builds before 2.1.50.
+    // let body = device_body(&hwid()?);
+    // let (status, value) = authed(&conn, "POST", "/license/heartbeat", Some(&body))?;
+    // apply_license_response(&conn, status, &value)
 }
 
 pub fn start_trial() -> Result<SyncOutcome, CatermError> {
@@ -1267,7 +1348,8 @@ pub fn activate_license_key(key: &str) -> Result<ProStatus, CatermError> {
 }
 
 /// Refreshes a license-key (no account) activation through `POST /api/v1/licenses/verify`,
-/// which returns a new 14-day `signed_token` while the licence is valid on this device.
+/// which returns a new `signed_token` (lifetime set by GCC) while the licence is valid on this
+/// device. Called by [`sync`] only inside the renewal window.
 fn refresh_license_key(conn: &Connection, state: &StoredState) -> Result<SyncOutcome, CatermError> {
     let key = state
         .license
@@ -1639,17 +1721,21 @@ fn key_deactivation_body(state: &StoredState, hwid: &str) -> Option<Value> {
 pub fn logout() -> Result<(), CatermError> {
     *PENDING.lock() = None;
     let conn = open_db()?;
-    if let Some(state) = load_state(&conn)? {
-        if let Some(body) = hwid().ok().and_then(|h| key_deactivation_body(&state, &h)) {
-            let _ = core_request("/licenses/deactivate", Some(&body));
-        } else if !state.refresh_token.is_empty() {
-            let _ = request(
-                "POST",
-                "/auth/logout",
-                None,
-                Some(&json!({ "refresh_token": state.refresh_token })),
-            );
-        }
+    // HOLD(serial-v1): an account session of builds before 2.1.50 is only forgotten locally;
+    // v2.1.50 never calls /auth/*. Before, an `else if !state.refresh_token.is_empty()` branch
+    // revoked it on the server:
+    if let Some(state) = load_state(&conn)?
+        && let Some(body) = hwid().ok().and_then(|h| key_deactivation_body(&state, &h))
+    {
+        let _ = core_request("/licenses/deactivate", Some(&body));
+        // {
+        //     let _ = request(
+        //         "POST",
+        //         "/auth/logout",
+        //         None,
+        //         Some(&json!({ "refresh_token": state.refresh_token })),
+        //     );
+        // }
     }
     clear_local(&conn)
 }
@@ -1924,6 +2010,111 @@ mod tests {
         assert!(
             key_deactivation_body(&stored("", Some(json!({ "tier": "pro" }))), "hw-1").is_none()
         );
+    }
+
+    // ---- D4 renewal window (T2.1) and account-session hold (T1.3) ----
+
+    fn valid_until(expires_at: i64) -> Entitlement {
+        Entitlement::Valid {
+            expires_at,
+            tier: "lifetime".into(),
+            features: vec!["pro".into()],
+        }
+    }
+
+    fn serial_state() -> StoredState {
+        stored("", Some(json!({ "license_key": "CATM99-AAAAAA-9" })))
+    }
+
+    const DAY: i64 = 86_400;
+
+    #[test]
+    fn serial_valid_for_more_than_7_days_needs_no_request() {
+        let now = 1_800_000_000;
+        let state = serial_state();
+        for days_left in [30, 20, 8] {
+            assert_eq!(
+                sync_action(Some(&state), &valid_until(now + days_left * DAY), now),
+                SyncAction::Fresh,
+                "{days_left} days left"
+            );
+        }
+        // One second outside the window is still fresh.
+        assert_eq!(
+            sync_action(Some(&state), &valid_until(now + 7 * DAY + 1), now),
+            SyncAction::Fresh
+        );
+    }
+
+    #[test]
+    fn serial_in_last_7_days_renews() {
+        let now = 1_800_000_000;
+        let state = serial_state();
+        for left in [7 * DAY, 3 * DAY, 60] {
+            assert_eq!(
+                sync_action(Some(&state), &valid_until(now + left), now),
+                SyncAction::Renew,
+                "{left}s left"
+            );
+        }
+    }
+
+    #[test]
+    fn expired_or_rolled_back_serial_renews() {
+        let state = serial_state();
+        assert_eq!(
+            sync_action(Some(&state), &Entitlement::Expired, 0),
+            SyncAction::Renew
+        );
+        let rollback = Entitlement::RevalidationRequired {
+            reason: "CLOCK_ROLLBACK".into(),
+        };
+        assert_eq!(sync_action(Some(&state), &rollback, 0), SyncAction::Renew);
+        let copied = Entitlement::Invalid {
+            reason: "OTHER_DEVICE".into(),
+        };
+        assert_eq!(sync_action(Some(&state), &copied, 0), SyncAction::Renew);
+    }
+
+    #[test]
+    fn no_serial_revoked_serial_or_missing_key_makes_no_request() {
+        assert_eq!(
+            sync_action(None, &Entitlement::None, 0),
+            SyncAction::Nothing
+        );
+        // Revoked / refunded / released earlier: key kept, token dropped.
+        assert_eq!(
+            sync_action(Some(&serial_state()), &Entitlement::None, 0),
+            SyncAction::Nothing
+        );
+        // Builds without the public key can never verify what the server sends.
+        let no_key = Entitlement::Invalid {
+            reason: "KEY_NOT_CONFIGURED".into(),
+        };
+        assert_eq!(
+            sync_action(Some(&serial_state()), &no_key, 0),
+            SyncAction::Nothing
+        );
+        // A row without a serial has nothing to renew.
+        assert_eq!(
+            sync_action(Some(&stored("", None)), &Entitlement::Expired, 0),
+            SyncAction::Nothing
+        );
+    }
+
+    #[test]
+    fn account_session_from_older_builds_is_dropped_not_sent_to_the_account_api() {
+        let account = stored("refresh-token", Some(json!({ "tier": "pro" })));
+        for ent in [
+            valid_until(i64::MAX),
+            Entitlement::Expired,
+            Entitlement::None,
+        ] {
+            assert_eq!(
+                sync_action(Some(&account), &ent, 0),
+                SyncAction::DropAccountSession
+            );
+        }
     }
 
     #[test]

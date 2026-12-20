@@ -1,5 +1,7 @@
 # CATerm Pro — Master Plan Finishing & Monetization Readiness (v1.0)
 
+> **DIGANTIKAN (20 Des 2026).** Model jual CATerm Pro sekarang **serial number sekali beli** ($29 / Rp 299.000, 1 perangkat, update gratis 2.x, tanpa akun, langganan, maupun telemetri). Cloud Sync, Team, AI hosted, dan langganan di bawah ini **ditahan** (`HOLD(serial-v1)`), bukan rencana aktif. Dokumen ini disimpan sebagai arsip.
+
 > **Dokumen:** Master Execution Plan Finishing Monetisasi CATerm Pro  
 > **Target Rilis:** CATerm Pro Commercial Launch  
 > **Status:** Ready for Autopilot AI Execution  

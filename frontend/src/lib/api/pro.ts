@@ -127,30 +127,21 @@ export interface AccountDetails {
 }
 
 export const proStatus = () => invoke<ProStatus>('pro_status');
+/**
+ * Calls the account server's /health. Registered in the backend but unused in v2.1.50: only the
+ * held trial button and Team panel read it.
+ */
 export const proServerAvailable = () => invoke<boolean>('pro_server_available');
-export const proRegister = (email: string, password: string, name: string, locale: string) =>
-  invoke<void>('pro_register', { email, password, name, locale });
-export const proResendVerification = (email: string) => invoke<void>('pro_resend_verification', { email });
-export const proForgotPassword = (email: string, locale: string) => invoke<void>('pro_forgot_password', { email, locale });
-export const proLogin = (email: string, password: string) => invoke<ProAccount>('pro_login', { email, password });
-export const proCommitPending = () => invoke<boolean>('pro_commit_pending');
+/** Renews the serial token; the backend asks the server only in the token's last 7 days. */
 export const proSync = () => invoke<SyncOutcome>('pro_sync');
-export const proSyncVault = () => invoke<boolean>('pro_sync_vault');
-export const proStartTrial = () => invoke<SyncOutcome>('pro_start_trial');
-export const proAccount = () => invoke<AccountDetails>('pro_account');
-export const proRevokeDevice = (deviceId: string) => invoke<void>('pro_revoke_device', { deviceId });
+/** "Release this device": frees the serial's device slot on the server, then drops to Free. */
 export const proLogout = () => invoke<void>('pro_logout');
 export const proActivateLicense = (licenseKey: string) =>
   invoke<ProStatus>('pro_activate_license', { licenseKey });
 
-export const proTeam = () => invoke<ProTeamView>('pro_team');
-export const proTeamInvite = (email: string, locale: string) => invoke<ProTeamView>('pro_team_invite', { email, locale });
-export const proTeamCancelInvite = (inviteId: string) => invoke<ProTeamView>('pro_team_cancel_invite', { inviteId });
-export const proTeamRemoveMember = (accountId: string) => invoke<ProTeamView>('pro_team_remove_member', { accountId });
-/** Joining or leaving changes this device's entitlement: sync afterwards. */
-export const proTeamAccept = (invitationId: string) => invoke<ProTeamView>('pro_team_accept', { invitationId });
-export const proTeamDecline = (invitationId: string) => invoke<ProTeamView>('pro_team_decline', { invitationId });
-export const proTeamLeave = () => invoke<ProTeamView>('pro_team_leave');
+// HOLD(serial-v1): the account, trial, Cloud Sync, device-list and Team wrappers live in
+// `./proHold.ts`. Their Tauri commands are not registered in v2.1.50, so nothing outside the
+// held components (ProLoginForm, ProTeamPanel) may import them.
 
 /**
  * The server's stable error code for a failed Pro call (`INVALID_CREDENTIALS`, `NETWORK`, ...),

@@ -14,8 +14,9 @@
   import { invoke } from '@tauri-apps/api/core';
   import { t } from '$lib/i18n/index.svelte';
   import LanguageSwitcher from './LanguageSwitcher.svelte';
-  import ProLoginForm from './ProLoginForm.svelte';
-  import type { ProAccount } from '$lib/api/pro';
+  // HOLD(serial-v1): Pro account sign-in on the lock screen (serial-only v2.1.50).
+  // import ProLoginForm from './ProLoginForm.svelte';
+  // import type { ProAccount } from '$lib/api/pro';
   import { getTheme, setTheme } from '$lib/stores/theme.svelte';
   import { refreshProStatus } from '$lib/stores/pro.svelte';
 
@@ -86,15 +87,16 @@
     }
   }
 
-  // Pro Login: separate account from vault. Signing in only links this device;
-  // session is saved once the vault below is unlocked (see stores/pro onVaultUnlocked).
-  let loginMode: 'vault' | 'pro' = $state('vault');
-  let proAccount: ProAccount | null = $state(null);
-
-  function handleProSignedIn(account: ProAccount) {
-    proAccount = account;
-    loginMode = 'vault';
-  }
+  // HOLD(serial-v1): Pro Login (account separate from the vault, saved once the vault opens).
+  // v2.1.50 activates Pro with a serial in Settings → Pro, so the lock screen only unlocks.
+  // let loginMode: 'vault' | 'pro' = $state('vault');
+  // let proAccount: ProAccount | null = $state(null);
+  //
+  // function handleProSignedIn(account: ProAccount) {
+  //   proAccount = account;
+  //   loginMode = 'vault';
+  // }
+  const loginMode = 'vault';
 
   // First-run profile (Free plan: name + preset avatar, no email).
   const profile = getProfile();
@@ -102,9 +104,8 @@
   let setupAvatar = $state(DEFAULT_AVATAR);
 
   const pro = getPro();
-  const isProUser = $derived(
-    pro.isPro || Boolean(proAccount)
-  );
+  // A valid serial token on this device (HOLD(serial-v1): `|| Boolean(proAccount)`).
+  const isProUser = $derived(pro.isPro);
 
   const isTauri = typeof window !== 'undefined' && Boolean((window as any).__TAURI_INTERNALS__ || (window as any).__TAURI__);
   const appWindow = isTauri ? getCurrentWindow() : null;
@@ -467,12 +468,13 @@
         {/if}
         <p class="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
           {#if isProUser}
-            <span class="text-sky-600 dark:text-sky-400 font-semibold">Founder Lifetime Edition</span> · 
+            <span class="text-sky-600 dark:text-sky-400 font-semibold">{t('pro.lock.proEdition')}</span> · 
           {/if}
           {t('lock.localIdentity')} <span class="text-emerald-600 dark:text-emerald-400 font-mono">{t('lock.encrypted')}</span>
         </p>
       </div>
 
+      <!-- HOLD(serial-v1): Local / Cloud tab switcher and the Cloud sign-in notice.
       <div class="grid grid-cols-2 p-1 rounded-lg bg-neutral-200/60 dark:bg-neutral-900 text-xs font-semibold" role="tablist">
         <Button
           type="button"
@@ -497,6 +499,7 @@
           {t('pro.lock.signedInAs', { email: proAccount.email })}
         </div>
       {/if}
+      -->
 
       {#if loginMode === 'vault'}
         <!-- Lockout Banner if 5x Failed Attempts -->
@@ -600,8 +603,10 @@
             {/if}
           </Button>
         </div>
+      <!-- HOLD(serial-v1): Cloud tab (Pro account sign-in).
       {:else}
         <ProLoginForm onSignedIn={handleProSignedIn} />
+      -->
       {/if}
 
       <div class="flex items-center justify-between text-xs text-neutral-500 pt-4 border-t border-neutral-200 dark:border-neutral-900">

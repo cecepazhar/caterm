@@ -153,35 +153,52 @@ const COMMANDS: &[&str] = &[
     // System / Performance
     "get_performance_prefs",
     "set_performance_prefs",
-    // CATerm Pro
+    // CATerm Pro. HOLD(serial-v1): v2.1.50 sells serial numbers only, so the account, Cloud
+    // Sync, Team, trial and hosted-AI usage commands are commented out here, in lib.rs and
+    // removed from capabilities/default.json (JSON has no comments). Restore all three together.
     "pro_status",
     "pro_server_available",
-    "pro_register",
-    "pro_resend_verification",
-    "pro_forgot_password",
-    "pro_login",
-    "pro_commit_pending",
+    // HOLD(serial-v1) "pro_register",
+    // HOLD(serial-v1) "pro_resend_verification",
+    // HOLD(serial-v1) "pro_forgot_password",
+    // HOLD(serial-v1) "pro_login",
+    // HOLD(serial-v1) "pro_commit_pending",
     "pro_sync",
-    "pro_sync_vault",
-    "pro_start_trial",
-    "pro_account",
-    "pro_revoke_device",
+    // HOLD(serial-v1) "pro_sync_vault",
+    // HOLD(serial-v1) "pro_start_trial",
+    // HOLD(serial-v1) "pro_account",
+    // HOLD(serial-v1) "pro_revoke_device",
     "pro_logout",
     "pro_activate_license",
-    "pro_team",
-    "pro_team_invite",
-    "pro_team_cancel_invite",
-    "pro_team_remove_member",
-    "pro_team_accept",
-    "pro_team_decline",
-    "pro_team_leave",
+    // HOLD(serial-v1) "pro_team",
+    // HOLD(serial-v1) "pro_team_invite",
+    // HOLD(serial-v1) "pro_team_cancel_invite",
+    // HOLD(serial-v1) "pro_team_remove_member",
+    // HOLD(serial-v1) "pro_team_accept",
+    // HOLD(serial-v1) "pro_team_decline",
+    // HOLD(serial-v1) "pro_team_leave",
     // Feedback
     "submit_feedback",
     // Pro AI usage + crash reporting
-    "pro_ai_usage",
+    // HOLD(serial-v1) "pro_ai_usage",
     "get_pending_crash_report",
     "submit_crash_report",
     "dismiss_crash_report",
+    // CATerm Pro Security Suite (src/commands/pro_security.rs). invoke_handler! registers these
+    // only with `--features pro`; the permissions are generated in both editions so that
+    // capabilities/default.json stays one file. In a Community build the commands simply do
+    // not exist, and each one also checks the licence itself (require_pro).
+    "pro_blast_shield_check",
+    "pro_paste_sentinel_check",
+    "pro_laptop_posture_scan",
+    "pro_integrity_create_baseline",
+    "pro_integrity_verify",
+    "pro_ephemeral_key_create",
+    "pro_ephemeral_keys_list",
+    "pro_ephemeral_key_revoke",
+    "pro_jump_proxy_probe",
+    "pro_docker_probe_scan",
+    "pro_session_audit_verify",
 ];
 
 fn main() {

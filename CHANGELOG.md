@@ -5,6 +5,27 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan proy
 
 ---
 
+## [Unreleased] - v2.1.50
+
+### Changed
+- **CATerm Pro = serial number saja.** Login akun, Cloud Sync, Team, trial, kuota AI hosted, dan kartu langganan disembunyikan; 17 command Tauri-nya tidak lagi terdaftar (ditandai `HOLD(serial-v1)` di `lib.rs`, `build.rs`, `commands.rs`, dan dihapus dari `capabilities/default.json`). Layar kunci hanya membuka vault (tab Local/Cloud dihapus).
+- **Harga di aplikasi:** satu serial lifetime **$29 / Rp 299.000** (Rupiah untuk antarmuka bahasa Indonesia), 1 perangkat, update gratis 2.x. Skema v5.1 (License Key bulanan/tahunan, langganan, Founder All-Package) disimpan di `HELD_PRICING`.
+- **Cek lisensi hemat server:** `pro::sync()` hanya meminta token baru pada 7 hari terakhir masa token (`RENEW_WINDOW_SECS`); timer 6 jam dan panggilan `/health` server akun saat membuka Settings dihapus. Sesi akun dari versi lama dihapus secara lokal tanpa menghubungi API akun.
+- Tombol **Beli serial** membuka halaman harga tanpa parameter akun; ProGate menampilkan harga sekali bayar dan tombol **Masukkan serial**.
+
+### Added
+- Pesan "Lisensi perlu diperpanjang" (Settings dan ProGate) bila token habis saat offline, tombol **Perpanjang sekarang**, dan tanggal token berikutnya habis.
+- Unit test jendela perpanjangan 7 hari dan sesi akun lama; arch test kini juga memeriksa command Security Suite (`commands_pro_security::*`) dan Directory Sync.
+
+### Fixed
+- **Security Suite Pro tidak bisa dipakai:** 11 command `pro_*` (Blast Shield, Paste Sentinel, Laptop Posture, Integrity Tripwire, Ephemeral Keys, Jump Proxy, Docker Probe, Session Audit) terdaftar di handler tetapi tidak punya izin ACL, sehingga ditolak "not allowed by ACL". Kini terdaftar di `build.rs` dan diizinkan di `capabilities/default.json`.
+- **Splash:** `splash_ready` / `splash_step` diizinkan ACL (sejak v2.1.49 ditolak diam-diam).
+
+### Security
+- Directory & Broadcast Sync (`plan_sync`, `execute_sync`, `start_watch`) kini memeriksa lisensi di backend (`require_pro()`), bukan hanya lewat ProGate. `stop_watch` / `list_watches` tetap bebas supaya watcher selalu bisa dihentikan.
+
+---
+
 ## [v2.1.49] - 2026-12-16
 
 ### Added

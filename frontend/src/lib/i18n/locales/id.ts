@@ -1017,8 +1017,8 @@ const id: Dictionary = {
       subtitle: 'Endpoint LLM, kredensial, dan model yang dipakai AI Chat dan Prompt Studio.'
     },
     subscription: {
-      title: 'Paket Langganan',
-      subtitle: 'Semua yang berjalan di perangkat ini gratis selamanya. Pro menambahkan fitur yang butuh server Fathforce.',
+      title: 'CATerm Pro',
+      subtitle: 'Community gratis selamanya. Pro adalah satu serial number, sekali beli, untuk satu perangkat — tanpa langganan, tanpa akun, tanpa telemetri.',
       freePlan: 'Community (Gratis)',
       current: 'Saat ini',
       freeBody: 'SSH, SFTP, vault lokal terenkripsi, monitoring, port forwarding, log audit, backup, dan AI dengan API key sendiri — gratis selamanya.',
@@ -1056,13 +1056,23 @@ const id: Dictionary = {
       activePlanTeam: 'CATerm Pro — Anggota tim',
       activePlanLifetime: 'CATerm Pro — License Key Lifetime',
       activePlanFounder: 'CATerm Pro — Founder All-Package',
-      activeBody: 'Cloud Sync terenkripsi zero-knowledge aktif. AI memakai BYOK (Bring Your Own Key) — zero data logging.',
+      activeBody: 'Pro aktif di perangkat ini, diverifikasi offline dari lisensi bertanda tangan. AI memakai BYOK (Bring Your Own Key) — zero data logging.',
       activeLifetime: 'Akses seumur hidup',
       activeLifetimeNote: 'Tidak pernah kedaluwarsa',
       activeFounderNote: 'Tidak pernah kedaluwarsa · Founder',
       activeUntil: 'Aktif hingga {{date}}',
       activePeriodUnknown: 'Aktif',
-      activeDevices: 'Hingga {{devices}} perangkat'
+      activeDevices: 'Hingga {{devices}} perangkat',
+      serialTitle: 'Serial number · {{devices}} perangkat (HWID offline)',
+      payOnce: 'sekali bayar',
+      buySerial: 'Beli serial ({{price}})',
+      buyNote: 'Beli di website CATerm; serial number dikirim lewat email. Masukkan di atas untuk mengaktifkan.',
+      includedTitle: 'Yang Anda dapat dengan serial',
+      featureOnce: 'Sekali bayar — tanpa langganan',
+      featureDevice: '1 serial = 1 perangkat; lepas di sini untuk pindah ke komputer lain',
+      featureUpdates: 'Update gratis untuk semua rilis {{major}}.x',
+      featureTools: 'Alat Pro: diagnostik DevOps, Security Suite, Directory & Broadcast Sync',
+      featureNoTelemetry: 'Tanpa akun dan tanpa telemetri: dicek offline, diperpanjang sekitar sebulan sekali'
     },
     security: {
       autoLock: 'Kunci vault otomatis',
@@ -1530,7 +1540,8 @@ const id: Dictionary = {
     lock: {
     	vaultTab: 'Local',
     	proTab: 'Cloud',
-      signedInAs: 'Masuk ke akun CATerm sebagai {{email}}. Buka vault Anda untuk menyelesaikan.'
+      signedInAs: 'Masuk ke akun CATerm sebagai {{email}}. Buka vault Anda untuk menyelesaikan.',
+      proEdition: 'CATerm Pro'
     },
     login: {
       title: 'Masuk ke akun CATerm',
@@ -1567,11 +1578,11 @@ const id: Dictionary = {
       signOutTitle: 'Keluar dari akun CATerm',
       signOutConfirm: 'Fitur Pro dan tim berhenti di perangkat ini sampai Anda masuk lagi. Vault dan host Anda tidak terpengaruh.',
       signedOut: 'Berhasil keluar dari akun CATerm.',
-      keyActiveTitle: 'License key aktif di perangkat ini',
-      keyActiveBody: 'Lepas perangkat ini untuk memindahkan lisensi ke komputer lain. Vault dan host Anda tidak terpengaruh.',
+      keyActiveTitle: 'Serial aktif di perangkat ini',
+      keyActiveBody: 'Lepas perangkat ini untuk memindahkan serial ke komputer lain. Vault dan host Anda tidak terpengaruh.',
       deactivateKey: 'Lepas perangkat ini',
       deactivateKeyTitle: 'Lepas perangkat ini',
-      deactivateKeyConfirm: 'Pro berhenti di perangkat ini dan slot lisensinya dibebaskan, sehingga key yang sama bisa diaktifkan di komputer lain.',
+      deactivateKeyConfirm: 'Pro berhenti di perangkat ini dan serial langsung bebas, jadi bisa segera diaktifkan di komputer lain. Lakukan saat online: bila offline, hanya perangkat ini yang melupakan serial, dan slotnya tetap terpakai sampai pemindahan dari dashboard berlaku.',
       keyDeactivated: 'Perangkat dilepas. Beralih ke Mode Free.',
       lastSync: 'Terakhir sinkron {{time}}',
       trialStarted: 'Trial Pro {{days}} hari sudah dimulai.',
@@ -1591,10 +1602,36 @@ const id: Dictionary = {
     },
     gate: {
       defaultTitle: 'Fitur Pro Eksklusif',
-      defaultDesc: 'Fitur ini membutuhkan lisensi aktif CATerm Pro atau tim berbayar.',
+      defaultDesc: 'Fitur ini memerlukan serial number CATerm Pro yang aktif di perangkat ini.',
+      buyCta: 'Beli Pro ({{price}}, sekali)',
+      enterSerial: 'Masukkan serial',
+      footnote: 'Sekali bayar · 1 perangkat · update gratis untuk {{major}}.x · tanpa langganan',
+      // HOLD(serial-v1): CTA langganan dan catatan trial.
       activateCta: 'Aktivasi Pro ({{price}}/bulan)',
       accountStatus: 'Status Akun',
       trialFootnote: 'Termasuk {{days}} hari uji coba gratis · Tanpa kartu kredit'
+    },
+    serial: {
+      title: 'Aktivasi serial number',
+      placeholder: 'mis. CATM99-XXXXXX-X',
+      enterKey: 'Masukkan serial number Anda.',
+      activated: 'Serial aktif. CATerm Pro terbuka di perangkat ini.',
+      onThisDevice: 'Serial di perangkat ini',
+      stateActive: 'Pro aktif',
+      stateInactive: 'Tidak aktif — dicabut, dilepas, atau milik perangkat lain',
+      label: 'Serial',
+      deviceLabel: 'Perangkat',
+      oneDevice: '1 perangkat',
+      signatureLabel: 'Tanda tangan lisensi',
+      signatureValue: 'Ed25519 (diverifikasi offline)'
+    },
+    renewal: {
+      state: 'Perlu diperpanjang',
+      needed: 'Lisensi perlu diperpanjang. Sambungkan internet, lalu buka ulang CATerm.',
+      retry: 'Perpanjang sekarang',
+      renewed: 'Lisensi diperpanjang.',
+      notRenewed: 'Lisensi tidak bisa diperpanjang. Pastikan serial masih aktif untuk perangkat ini.',
+      tokenUntil: 'Terverifikasi offline sampai {{date}}; CATerm memperpanjangnya sendiri pada 7 hari terakhir.'
     },
     devices: {
       thisDevice: 'Perangkat ini',
@@ -1623,9 +1660,9 @@ const id: Dictionary = {
       NOT_FOUND: 'Item itu sudah tidak ada.',
       HWID_UNAVAILABLE: 'Tidak dapat mengenali perangkat ini.',
       BAD_REQUEST: 'Permintaan tidak valid.',
-      DEVICE_LIMIT_EXCEEDED: 'Lisensi ini sudah dipakai di jumlah perangkat maksimum. Lepas salah satu perangkat lama (Pengaturan → Profil) lalu coba lagi.',
+      DEVICE_LIMIT_EXCEEDED: 'Serial ini sudah aktif di perangkat lain. Lepas di sana (Pengaturan → Pro & Lisensi → Lepas perangkat ini) lalu coba lagi.',
       NOT_PRO: 'Mengundang orang membutuhkan paket Pro atau trial yang aktif.',
-      PRO_REQUIRED: 'Fitur ini memerlukan lisensi CATerm Pro yang aktif. Upgrade di Pengaturan → Pro.',
+      PRO_REQUIRED: 'Fitur ini memerlukan serial CATerm Pro yang aktif. Masukkan di Pengaturan → Pro & Lisensi.',
       TEAM_FULL: 'Tim sudah penuh.',
       ALREADY_INVITED: 'Email itu sudah punya undangan yang menunggu.',
       ALREADY_MEMBER: 'Orang itu sudah ada di tim Anda.',
@@ -1936,7 +1973,7 @@ const id: Dictionary = {
     },
     "settings": {
       "syncOk": "Sinkronisasi Cloud Berhasil! Host & pengaturan tersinkronisasi aman.",
-      "proActivateHint": "Aktifkan CATerm Pro dengan kode lisensi dari Mayar, Ko-fi, atau Founder Lifetime."
+      "proActivateHint": "Masukkan serial number yang Anda beli di website CATerm."
     },
     "aiSkills": {
       "hint": "Panggil skill langsung dengan mengetik prefix",

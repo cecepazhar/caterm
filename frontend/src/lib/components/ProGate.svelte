@@ -5,7 +5,7 @@
   import { openExternalUrl } from '$lib/utils/url';
   import { pricingUrl } from '$lib/appInfo';
   import { t } from '$lib/i18n/index.svelte';
-  import { PRO_PRICING, defaultCurrency, displayPrice } from '$lib/pro/pricing';
+  import { PRO_PRICING, serialPrice } from '$lib/pro/pricing';
 
   interface Props {
     title?: string;
@@ -18,12 +18,12 @@
   const pro = getPro();
   const resolvedTitle = $derived(title ?? t('pro.gate.defaultTitle'));
   const resolvedDesc = $derived(description ?? t('pro.gate.defaultDesc'));
-  const monthlyPrice = $derived(
-    displayPrice(PRO_PRICING.subscription.monthly, defaultCurrency()).current
-  );
+  // One price, paid once (serial-only v2.1.50). HOLD(serial-v1): the monthly subscription price
+  // and the trial footnote are gone with the subscription.
+  const price = $derived(serialPrice());
 
   function handleUpgrade() {
-    openExternalUrl(pricingUrl(pro.status?.account?.id));
+    openExternalUrl(pricingUrl());
   }
 </script>
 
@@ -48,6 +48,12 @@
         {resolvedDesc}
       </p>
 
+      {#if pro.needsRenewal}
+        <p class="text-xs text-amber-300 max-w-sm -mt-2 mb-4 leading-relaxed" role="status">
+          {t('pro.renewal.needed')}
+        </p>
+      {/if}
+
       <div class="flex items-center gap-3">
         <Button
           type="button"
@@ -56,18 +62,18 @@
           onclick={handleUpgrade}
           class="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-neutral-950 font-semibold tracking-wide border-0 shadow-md transform hover:scale-[1.02] active:scale-[0.98]"
         >
-          {t('pro.gate.activateCta', { price: monthlyPrice })}
+          {t('pro.gate.buyCta', { price })}
         </Button>
         <a
-          href="/settings"
+          href="/settings?tab=subscription"
           class="px-4 py-2 rounded-lg border border-neutral-600 hover:border-neutral-400 text-neutral-300 hover:text-white text-xs font-medium transition-colors"
         >
-          {t('pro.gate.accountStatus')}
+          {t('pro.gate.enterSerial')}
         </a>
       </div>
 
       <p class="mt-4 text-[11px] text-neutral-400">
-        {t('pro.gate.trialFootnote', { days: PRO_PRICING.trialDays })}
+        {t('pro.gate.footnote', { major: PRO_PRICING.serial.updatesMajor })}
       </p>
     </div>
   </div>

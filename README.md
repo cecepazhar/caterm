@@ -127,4 +127,10 @@ cargo build -p caterm-app --features pro --release
 
 ## 📄 License & Attribution
 - Core / Community Edition dilisensikan di bawah [MIT License](LICENSE).
-- CATerm Pro diaktifkan lewat **serial number (license key)** yang dibeli di luar aplikasi (manual) dan diaktifkan di **Settings → Pro**; verifikasi offline via Ed25519 + HWID, guard backend `require_pro()`. Cloud Sync, Team Space, dan checkout online ditunda (Coming Soon Q1 2027 / out of scope v1).
+- **CATerm Pro** dijual sebagai **serial number sekali beli** (harga perkenalan **$29 / Rp 299.000**) di [caterm.fathforce.com](https://caterm.fathforce.com/#pricing), lalu diaktifkan di **Settings → Pro & Lisensi**:
+  - **1 serial = 1 perangkat.** Pindah komputer lewat tombol **Lepas perangkat ini** (langsung berlaku).
+  - **Update gratis untuk semua rilis 2.x**; 3.x nanti dijual sebagai upgrade berdiskon.
+  - **Tanpa akun, tanpa langganan, tanpa telemetri.** Lisensi diverifikasi offline (token Ed25519 terikat HWID); aplikasi hanya menghubungi server lisensi pada 7 hari terakhir masa token (token berlaku 30 hari), jadi sekitar sebulan sekali. Perangkat yang offline lebih lama dari masa token kembali ke Free sampai tersambung lagi.
+  - Setiap command Pro diperiksa di backend (`require_pro()`), bukan hanya disembunyikan di UI.
+  - Cloud Sync, Team Space, trial, dan checkout di dalam aplikasi **ditunda** (kodenya ditandai `HOLD(serial-v1)`, tidak dihapus).
+- Installer Windows belum ditandatangani (code signing); lihat [docs/install-windows.md](docs/install-windows.md) untuk melewati SmartScreen dan memeriksa SHA256.

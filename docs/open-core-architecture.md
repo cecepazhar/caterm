@@ -63,7 +63,7 @@ pro = ["dep:caterm-pro"]
   ```bash
   cargo build -p caterm-app --features pro
   ```
-  Mengikutsertakan modul kriptografi `caterm-pro` dan mengaktifkan fungsionalitas cloud sync & runtime handshake.
+  Mengikutsertakan crate `caterm-pro` (Security Suite) dan mendaftarkan command-nya. Lisensi Pro tetap diperiksa di backend oleh `caterm_core::pro::require_pro()` pada setiap command Pro. (Cloud Sync ditahan di v2.1.50: `HOLD(serial-v1)`.)
 
 ---
 
@@ -74,7 +74,8 @@ Di frontend, perlindungan visual dan reaktif disediakan oleh komponen `ProGate.s
 - Jika `!pro.isPro`:
   - Menampilkan overlay gelap dengan backdrop blur (`backdrop-blur-md`).
   - Ikon gembok emas `🔒` dengan efek subtle pulse.
-  - Judul "Fitur Pro Eksklusif", deskripsi fitur, tombol aktivasi ($10/bulan), dan navigasi ke pengaturan akun.
+  - Judul "Fitur Pro Eksklusif", deskripsi fitur, tombol **Beli Pro** (harga sekali bayar dari `pricing.ts`), dan tombol **Masukkan serial** ke Settings → Pro & Lisensi.
+  - ProGate hanya tampilan; penegakan ada di backend (`require_pro()`).
 - Titik integrasi UI:
   1. `Network Diagnostics & Server Benchmark Pro` (Tab Benchmark di `NetworkAuditModal.svelte`).
   2. `Mesh Latency Matrix & Diagnostics Lab Pro` (Tab Mesh & Tools di `NetworkAuditModal.svelte`).

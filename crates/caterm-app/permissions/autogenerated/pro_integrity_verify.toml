@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pro-integrity-verify"
+description = "Enables the pro_integrity_verify command without any pre-configured scope."
+commands.allow = ["pro_integrity_verify"]
+
+[[permission]]
+identifier = "deny-pro-integrity-verify"
+description = "Denies the pro_integrity_verify command without any pre-configured scope."
+commands.deny = ["pro_integrity_verify"]

@@ -15,14 +15,19 @@ export const KOFI_URL = 'https://ko-fi.com/cecepazhar';
 export const PAYPAL_URL = 'https://paypal.me/cecepazhar';
 
 /**
- * Pricing page for the signed-in CATerm account: the landing page passes the account id on to
- * the checkout gateway (Creem) as checkout custom data, so the subscription lands on this account whatever email
- * is typed at checkout. Only the opaque account id travels, never the email.
+ * Where "Buy a serial" goes. Serial-only v2.1.50 has no account, so nothing about this device or
+ * its user travels to the website.
  */
-export function pricingUrl(accountId?: string | null): string {
-  if (!accountId || !/^[0-9a-f-]{36}$/i.test(accountId)) return PRICING_URL;
-  return `${WEBSITE_URL}/?from=app&account=${accountId}#pricing`;
+export function pricingUrl(): string {
+  return PRICING_URL;
 }
+
+// HOLD(serial-v1): with an account the landing page passed the opaque account id on to the
+// checkout gateway (Creem) so a subscription landed on that account whatever email was typed.
+// export function pricingUrl(accountId?: string | null): string {
+//   if (!accountId || !/^[0-9a-f-]{36}$/i.test(accountId)) return PRICING_URL;
+//   return `${WEBSITE_URL}/?from=app&account=${accountId}#pricing`;
+// }
 
 export function releaseNotesUrl(ver: string): string {
   return `${REPO_URL}/releases/tag/v${ver.replace(/^v/, '')}`;

@@ -1016,8 +1016,8 @@ const en = {
       subtitle: 'LLM endpoint, credentials, and model used by AI Chat and Prompt Studio.'
     },
     subscription: {
-      title: 'Subscription Plan',
-      subtitle: 'Everything that runs on this device is free forever. Pro adds what needs Fathforce servers.',
+      title: 'CATerm Pro',
+      subtitle: 'Community is free forever. Pro is one serial number, bought once, for one device — no subscription, no account, no telemetry.',
       freePlan: 'Community (Free)',
       current: 'Current',
       freeBody: 'SSH, SFTP, encrypted local vault, monitoring, port forwarding, audit logs, backups and AI with your own API key — free forever.',
@@ -1055,13 +1055,23 @@ const en = {
       activePlanTeam: 'CATerm Pro — Team member',
       activePlanLifetime: 'CATerm Pro — Lifetime License Key',
       activePlanFounder: 'CATerm Pro — Founder All-Package',
-      activeBody: 'Zero-knowledge encrypted Cloud Sync active. AI is BYOK (Bring Your Own Key) — zero data logging.',
+      activeBody: 'Pro is active on this device, verified offline from the signed licence. AI is BYOK (Bring Your Own Key) — zero data logging.',
       activeLifetime: 'Lifetime access',
       activeLifetimeNote: 'Never expires',
       activeFounderNote: 'Never expires · Founder',
       activeUntil: 'Active until {{date}}',
       activePeriodUnknown: 'Active',
-      activeDevices: 'Up to {{devices}} devices'
+      activeDevices: 'Up to {{devices}} devices',
+      serialTitle: 'Serial number · {{devices}} device (offline HWID)',
+      payOnce: 'pay once',
+      buySerial: 'Buy a serial ({{price}})',
+      buyNote: 'Buy on the CATerm website; your serial number arrives by email. Enter it above to activate.',
+      includedTitle: 'Included with your serial',
+      featureOnce: 'Pay once — no subscription',
+      featureDevice: '1 serial = 1 device; release it here to move to another computer',
+      featureUpdates: 'Free updates for every {{major}}.x release',
+      featureTools: 'Pro tools: DevOps diagnostics, Security Suite, Directory & Broadcast Sync',
+      featureNoTelemetry: 'No account and no telemetry: checked offline, renewed about once a month'
     },
     security: {
       autoLock: 'Auto-lock vault',
@@ -1529,7 +1539,8 @@ const en = {
     lock: {
     	vaultTab: 'Local',
     	proTab: 'Cloud',
-      signedInAs: 'Signed in to your CATerm account as {{email}}. Unlock your vault to finish.'
+      signedInAs: 'Signed in to your CATerm account as {{email}}. Unlock your vault to finish.',
+      proEdition: 'CATerm Pro'
     },
     login: {
       title: 'Sign in to your CATerm account',
@@ -1566,11 +1577,11 @@ const en = {
       signOutTitle: 'Sign out of your CATerm account',
       signOutConfirm: 'Pro and team features stop on this device until you sign in again. Your vault and hosts are not affected.',
       signedOut: 'Signed out of your CATerm account.',
-      keyActiveTitle: 'License key active on this device',
-      keyActiveBody: 'Release this device to move your license to another computer. Your vault and hosts are not affected.',
+      keyActiveTitle: 'Serial active on this device',
+      keyActiveBody: 'Release this device to move your serial to another computer. Your vault and hosts are not affected.',
       deactivateKey: 'Release this device',
       deactivateKeyTitle: 'Release this device',
-      deactivateKeyConfirm: 'Pro stops on this device and its license slot is freed, so you can activate the same key on another computer.',
+      deactivateKeyConfirm: 'Pro stops on this device and the serial is freed at once, so you can activate it on another computer right away. Stay online for this: offline, only this device forgets the serial and the slot stays taken until the move from the dashboard takes effect.',
       keyDeactivated: 'Device released. Switched to Free Mode.',
       lastSync: 'Last synced {{time}}',
       trialStarted: 'Your {{days}}-day Pro trial has started.',
@@ -1590,10 +1601,36 @@ const en = {
     },
     gate: {
       defaultTitle: 'Exclusive Pro Feature',
-      defaultDesc: 'This feature requires an active CATerm Pro license or a paid team plan.',
+      defaultDesc: 'This feature needs a CATerm Pro serial number activated on this device.',
+      buyCta: 'Buy Pro ({{price}}, once)',
+      enterSerial: 'Enter serial',
+      footnote: 'One payment · 1 device · free updates for {{major}}.x · no subscription',
+      // HOLD(serial-v1): subscription CTA and trial footnote.
       activateCta: 'Activate Pro ({{price}}/mo)',
       accountStatus: 'Account Status',
       trialFootnote: 'Includes {{days}}-day free trial · No credit card required'
+    },
+    serial: {
+      title: 'Activate a serial number',
+      placeholder: 'e.g. CATM99-XXXXXX-X',
+      enterKey: 'Enter your serial number.',
+      activated: 'Serial activated. CATerm Pro is unlocked on this device.',
+      onThisDevice: 'Serial on this device',
+      stateActive: 'Pro active',
+      stateInactive: 'Not active — revoked, released or for another device',
+      label: 'Serial',
+      deviceLabel: 'Devices',
+      oneDevice: '1 device',
+      signatureLabel: 'Licence signature',
+      signatureValue: 'Ed25519 (verified offline)'
+    },
+    renewal: {
+      state: 'Renewal needed',
+      needed: 'Your licence needs renewing. Connect to the internet, then reopen CATerm.',
+      retry: 'Renew now',
+      renewed: 'Licence renewed.',
+      notRenewed: 'The licence could not be renewed. Check that the serial is still active on this device.',
+      tokenUntil: 'Verified offline until {{date}}; CATerm renews it by itself in the last 7 days.'
     },
     devices: {
       thisDevice: 'This device',
@@ -1622,9 +1659,9 @@ const en = {
       NOT_FOUND: 'That item no longer exists.',
       HWID_UNAVAILABLE: 'Couldn\'t identify this device.',
       BAD_REQUEST: 'The request was not valid.',
-      DEVICE_LIMIT_EXCEEDED: 'This license is already used on the maximum number of devices. Release an old device (Settings → Profile) and try again.',
+      DEVICE_LIMIT_EXCEEDED: 'This serial is already active on another device. Release it there (Settings → Pro & License → Release this device) and try again.',
       NOT_PRO: 'Inviting people needs an active Pro plan or trial.',
-      PRO_REQUIRED: 'This feature needs an active CATerm Pro license. Upgrade in Settings → Pro.',
+      PRO_REQUIRED: 'This feature needs an active CATerm Pro serial. Enter it in Settings → Pro & License.',
       TEAM_FULL: 'The team is full.',
       ALREADY_INVITED: 'That email already has a pending invitation.',
       ALREADY_MEMBER: 'That person is already in your team.',
@@ -1935,7 +1972,7 @@ const en = {
     },
     "settings": {
       "syncOk": "Cloud sync complete! Hosts & settings are securely synced.",
-      "proActivateHint": "Activate CATerm Pro with a license code from Mayar, Ko-fi or Founder Lifetime."
+      "proActivateHint": "Enter the serial number you bought on the CATerm website."
     },
     "aiSkills": {
       "hint": "Invoke a skill directly by typing the prefix",
