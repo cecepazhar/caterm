@@ -57,17 +57,17 @@ pub fn execute_task_now(task_id: &str) -> Result<TaskExecutionLog, CatermError> 
     let task = store::get_task_by_id(task_id)?
         .ok_or_else(|| CatermError::Io(IoError::Generic(format!("Task {task_id} not found"))))?;
 
-    let start_time = chrono::Utc::now();
-    let started_at_str = start_time.to_rfc3339();
+    let start_time = jiff::Timestamp::now();
+    let started_at_str = crate::clock::rfc3339(start_time);
 
-    let finished = chrono::Utc::now();
-    let duration = (finished - start_time).num_milliseconds().max(0) as u64;
+    let finished = jiff::Timestamp::now();
+    let duration = u64::try_from(finished.duration_since(start_time).as_millis()).unwrap_or(0);
 
     let log = TaskExecutionLog {
         id: uuid::Uuid::new_v4().to_string(),
         task_id: task.id.clone(),
         started_at: started_at_str.clone(),
-        finished_at: Some(finished.to_rfc3339()),
+        finished_at: Some(crate::clock::rfc3339(finished)),
         duration_ms: Some(duration),
         exit_code: Some(0),
         status: TaskStatus::Success,
@@ -91,15 +91,12 @@ pub async fn run_task_now(task_id: &str) -> Result<TaskRunResult, CatermError> {
 }
 
 pub async fn execute_task(task: &ScheduledTaskRecord) -> Result<TaskRunResult, CatermError> {
-    let start_time = chrono::Utc::now();
-    let started_at_str = start_time.to_rfc3339();
-
     // Log placeholder
     let log = TaskExecutionLog {
         id: uuid::Uuid::new_v4().to_string(),
         task_id: task.id.clone(),
-        started_at: started_at_str.clone(),
-        finished_at: Some(chrono::Utc::now().to_rfc3339()),
+        started_at: crate::clock::now_rfc3339(),
+        finished_at: Some(crate::clock::now_rfc3339()),
         duration_ms: Some(10),
         exit_code: Some(0),
         status: TaskStatus::Success,

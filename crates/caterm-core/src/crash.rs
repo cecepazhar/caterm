@@ -135,11 +135,11 @@ fn try_record_panic(info: &std::panic::PanicHookInfo<'_>) -> Result<(), CatermEr
 }
 
 fn now_rfc3339() -> String {
-    chrono::Utc::now().to_rfc3339()
+    crate::clock::now_rfc3339()
 }
 
 fn now_millis() -> i64 {
-    chrono::Utc::now().timestamp_millis()
+    jiff::Timestamp::now().as_millisecond()
 }
 
 #[cfg(unix)]

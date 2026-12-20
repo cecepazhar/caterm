@@ -1,4 +1,3 @@
-use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -49,7 +48,7 @@ pub struct SessionAuditRecorder {
 
 impl SessionAuditRecorder {
     pub fn new(session_id: String, user: String, host: String, width: u32, height: u32) -> Self {
-        let now = Utc::now().timestamp();
+        let now = jiff::Timestamp::now().as_second();
         let genesis_seed = format!("caterm-audit-genesis-{session_id}-{now}");
         let mut hasher = Sha256::new();
         hasher.update(genesis_seed.as_bytes());
@@ -113,7 +112,7 @@ impl SessionAuditRecorder {
 
     /// Generates verifiable cryptographic receipt
     pub fn generate_receipt(&self) -> AuditBlockReceipt {
-        let now = Utc::now().timestamp();
+        let now = jiff::Timestamp::now().as_second();
         let genesis = self
             .chunks
             .first()

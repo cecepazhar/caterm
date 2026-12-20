@@ -246,7 +246,7 @@ pub fn run_laptop_posture_scan() -> LaptopPostureReport {
     let overall_score = score.clamp(0, 100) as u32;
 
     LaptopPostureReport {
-        timestamp: chrono::Utc::now().to_rfc3339(),
+        timestamp: caterm_core::clock::now_rfc3339(),
         overall_score,
         findings: all_findings,
         scanned_ssh_keys: ssh_keys,

@@ -1,4 +1,4 @@
-use chrono::Utc;
+use jiff::Timestamp;
 use once_cell::sync::Lazy;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
@@ -61,7 +61,7 @@ fn generate_ephemeral_id() -> String {
 pub fn generate_ephemeral_key(
     req: CreateEphemeralKeyRequest,
 ) -> Result<EphemeralKeyRecord, String> {
-    let now = Utc::now().timestamp();
+    let now = Timestamp::now().as_second();
     let ttl = if req.ttl_seconds == 0 {
         3600 * 2 // default 2 hours
     } else {
@@ -108,7 +108,7 @@ pub fn generate_ephemeral_key(
 
 /// Lists all ephemeral keys with calculated remaining lifetimes
 pub fn list_ephemeral_keys() -> Vec<EphemeralKeyStatus> {
-    let now = Utc::now().timestamp();
+    let now = Timestamp::now().as_second();
     let store = EPHEMERAL_KEY_STORE.lock();
 
     let mut results: Vec<EphemeralKeyStatus> = store
@@ -117,9 +117,9 @@ pub fn list_ephemeral_keys() -> Vec<EphemeralKeyStatus> {
             let remaining = k.expires_at - now;
             let is_expired = remaining <= 0;
             let created_dt =
-                chrono::DateTime::from_timestamp(k.created_at, 0).unwrap_or_else(Utc::now);
+                Timestamp::from_second(k.created_at).unwrap_or_else(|_| Timestamp::now());
             let expires_dt =
-                chrono::DateTime::from_timestamp(k.expires_at, 0).unwrap_or_else(Utc::now);
+                Timestamp::from_second(k.expires_at).unwrap_or_else(|_| Timestamp::now());
 
             EphemeralKeyStatus {
                 id: k.id.clone(),
@@ -130,8 +130,8 @@ pub fn list_ephemeral_keys() -> Vec<EphemeralKeyStatus> {
                 is_revoked: k.is_revoked,
                 comment_signature: k.comment_signature.clone(),
                 target_host: k.target_host.clone(),
-                created_at_iso: created_dt.to_rfc3339(),
-                expires_at_iso: expires_dt.to_rfc3339(),
+                created_at_iso: caterm_core::clock::rfc3339(created_dt),
+                expires_at_iso: caterm_core::clock::rfc3339(expires_dt),
             }
         })
         .collect();

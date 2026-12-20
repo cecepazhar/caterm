@@ -107,7 +107,7 @@ impl CustomSkill {
             allowed_tools: tools,
             is_builtin: false,
             is_enabled: true,
-            created_at: chrono::Utc::now().timestamp(),
+            created_at: jiff::Timestamp::now().as_second(),
         })
     }
 

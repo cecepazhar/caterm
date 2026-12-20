@@ -43,15 +43,14 @@ fn percent_decode(s: &str) -> String {
     String::from_utf8_lossy(&out).to_string()
 }
 
+/// Unix seconds of a WebDAV date (RFC 2822 `getlastmodified`, RFC 3339 `creationdate`), or 0.
 fn parse_date(s: &str) -> u64 {
     let trimmed = s.trim();
-    if let Ok(dt) = chrono::DateTime::parse_from_rfc2822(trimmed) {
-        dt.timestamp().max(0) as u64
-    } else if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(trimmed) {
-        dt.timestamp().max(0) as u64
-    } else {
-        0
-    }
+    jiff::fmt::rfc2822::DateTimeParser::new()
+        .parse_timestamp(trimmed)
+        .or_else(|_| trimmed.parse::<jiff::Timestamp>())
+        .map(|ts| ts.as_second().max(0) as u64)
+        .unwrap_or(0)
 }
 
 /// WebDAV backend implementing `RemoteFileSystem`.

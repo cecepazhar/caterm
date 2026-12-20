@@ -6,7 +6,6 @@
 use crate::error::{CatermError, IoError};
 use crate::sftp::{SftpFileEntry, SftpProgressPayload};
 use crate::vfs::{ProgressCallback, RemoteFileSystem};
-use chrono::Utc;
 use hmac::{Hmac, Mac};
 use regex::Regex;
 use sha2::{Digest, Sha256};
@@ -50,15 +49,14 @@ fn uri_encode(s: &str, encode_slash: bool) -> String {
     out
 }
 
+/// Unix seconds of an S3 date (ISO 8601 / RFC 3339 in listings, RFC 2822 in HTTP headers), or 0.
 fn parse_date(s: &str) -> u64 {
     let trimmed = s.trim();
-    if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(trimmed) {
-        dt.timestamp().max(0) as u64
-    } else if let Ok(dt) = chrono::DateTime::parse_from_rfc2822(trimmed) {
-        dt.timestamp().max(0) as u64
-    } else {
-        0
-    }
+    trimmed
+        .parse::<jiff::Timestamp>()
+        .or_else(|_| jiff::fmt::rfc2822::DateTimeParser::new().parse_timestamp(trimmed))
+        .map(|ts| ts.as_second().max(0) as u64)
+        .unwrap_or(0)
 }
 
 /// S3 backend implementing `RemoteFileSystem`.
@@ -197,9 +195,9 @@ impl S3FileSystem {
             .collect::<Vec<_>>()
             .join("&");
 
-        let now = Utc::now();
-        let amz_date = now.format("%Y%m%dT%H%M%SZ").to_string();
-        let date_stamp = now.format("%Y%m%d").to_string();
+        let now = jiff::Timestamp::now();
+        let amz_date = now.strftime("%Y%m%dT%H%M%SZ").to_string();
+        let date_stamp = now.strftime("%Y%m%d").to_string();
 
         let payload_hash = sha256_hex(body);
 

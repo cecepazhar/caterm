@@ -354,7 +354,7 @@ pub fn run_network_security_audit(host_id: &str) -> Result<AuditReport, CatermEr
 }
 
 pub(crate) fn parse_audit_output(host_id: &str, raw: &str) -> AuditReport {
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = jiff::Timestamp::now().as_millisecond();
     let mut egress_results = Vec::new();
     let mut inbound_ports = Vec::new();
     let mut hardening_checklist = Vec::new();
@@ -751,7 +751,7 @@ echo "===BENCH_END==="
 "#;
 
     let raw = execute_shell_or_ssh(host_id, script)?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = jiff::Timestamp::now().as_millisecond();
     let mut cores = 1usize;
     let mut cpu_single_score = 1250.0;
     let mut cpu_multi_score = 3800.0;
@@ -882,7 +882,7 @@ echo "===SPEED_END==="
 "#;
 
     let raw = execute_shell_or_ssh(host_id, script)?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = jiff::Timestamp::now().as_millisecond();
     let mut ping_ms = 18.5;
     let mut jitter_ms = 2.1;
     let mut dl_mbps = 85.0;
@@ -965,7 +965,7 @@ echo "===QOS_END==="
 "#;
 
     let raw = execute_shell_or_ssh(host_id, script)?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = jiff::Timestamp::now().as_millisecond();
 
     let mut idle_lines = Vec::new();
     let mut dl_lines = Vec::new();
@@ -1054,7 +1054,7 @@ pub fn run_mesh_latency_matrix(
     source_host_id: &str,
     target_hosts: Vec<(String, String)>, // (host_id_or_ip, label)
 ) -> Result<MeshLatencyMatrix, CatermError> {
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = jiff::Timestamp::now().as_millisecond();
     let mut nodes = Vec::new();
 
     if target_hosts.is_empty() {
@@ -1310,7 +1310,7 @@ echo "===WATCHDOG_END==="
 "#;
 
     let raw = execute_shell_or_ssh(host_id, script)?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = jiff::Timestamp::now().as_millisecond();
     let mut suspicious_sockets = Vec::new();
 
     for line in raw.lines() {

@@ -51,7 +51,7 @@ fn db_err(e: rusqlite::Error) -> CatermError {
 }
 
 fn now() -> i64 {
-    chrono::Utc::now().timestamp()
+    jiff::Timestamp::now().as_second()
 }
 
 /// `CATERM_PRO_API_BASE` at runtime (local GCC during development), else at build time, else

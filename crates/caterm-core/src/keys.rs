@@ -187,7 +187,7 @@ pub fn generate_key(input: KeyInput) -> Result<KeyRecord, CatermError> {
     let encrypted_secret = crate::secret::encrypt(&key, private_key_pem.as_str())?;
 
     let id = generate_id();
-    let created_at = chrono::Utc::now().to_rfc3339();
+    let created_at = crate::clock::now_rfc3339();
 
     let conn = crate::db::open()?;
     init_table(&conn)?;
@@ -310,7 +310,7 @@ pub fn import_key(
     let encrypted_secret = crate::secret::encrypt(&key, clean_pem.as_str())?;
 
     let id = generate_id();
-    let created_at = chrono::Utc::now().to_rfc3339();
+    let created_at = crate::clock::now_rfc3339();
 
     let conn = crate::db::open()?;
     init_table(&conn)?;

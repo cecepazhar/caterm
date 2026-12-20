@@ -70,7 +70,7 @@ pub fn run_docker_security_probe(
     remote_socket_info: Option<(String, u32)>, // e.g. from remote SSH command or local
     container_json_list: Option<Vec<serde_json::Value>>,
 ) -> DockerProbeReport {
-    let now = chrono::Utc::now().to_rfc3339();
+    let now = caterm_core::clock::now_rfc3339();
     let mut findings = Vec::new();
     let mut score: i32 = 100;
     let mut containers = Vec::new();

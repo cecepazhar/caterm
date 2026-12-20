@@ -32,7 +32,7 @@ once_cell = "1.21.4"
 ssh-key = { version = "0.7.1", features = ["ed25519", "rsa", "encryption", "alloc"] }
 # OS CSPRNG as a rand_core 0.10 RNG, which ssh-key 0.7 key generation takes.
 getrandom = { version = "0.4", features = ["sys_rng"] }
-chrono = "0.4.45"
+jiff.workspace = true
 regex = "1.13.1"
 uuid = { version = "1.26.1", features = ["v4"] }
 # Blocking HTTP for the LLM endpoint. Replaces shelling out to `curl`, which put the API key
@@ -41,7 +41,7 @@ ureq = { version = "3.1", features = ["json"] }
 hmac = "0.12"
 md-5 = "0.10"
 notify = { version = "7", features = ["macos_kqueue"] }
-suppaftp = { version = "10.0.2", features = ["native-tls"] }
+suppaftp = { version = "13.1", features = ["native-tls"] }
 # CATerm Pro: verify signed licence tokens (already in the tree via ssh-key) and a stable
 # per-machine id for device activation.
 ed25519-dalek = "3"

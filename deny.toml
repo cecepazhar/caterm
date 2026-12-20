@@ -7,13 +7,7 @@ targets = [
 ]
 
 [advisories]
-ignore = [
-    # chrono is flagged unmaintained: a maintenance notice, not a vulnerability. caterm-core
-    # and caterm-pro call it in ~20 files and suppaftp 10 depends on it, and there is no
-    # maintained chrono release to move to. Replace it with `jiff` or `time` (with suppaftp 13,
-    # which no longer uses chrono) in its own change, then drop this entry.
-    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained notice; no vulnerability, migration tracked separately" },
-]
+ignore = []
 
 [licenses]
 allow = [

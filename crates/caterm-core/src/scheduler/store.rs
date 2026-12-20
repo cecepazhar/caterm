@@ -118,7 +118,7 @@ pub fn get_task_by_id(id: &str) -> Result<Option<ScheduledTaskRecord>, CatermErr
 
 pub fn save_task(input: TaskInput) -> Result<ScheduledTaskRecord, CatermError> {
     let conn = db::open()?;
-    let now = chrono::Utc::now().to_rfc3339();
+    let now = crate::clock::now_rfc3339();
 
     let id = input
         .id
@@ -215,7 +215,7 @@ pub(crate) fn update_task_status_in(
             last_run_at,
             last_status.as_str(),
             next_run_at,
-            chrono::Utc::now().to_rfc3339(),
+            crate::clock::now_rfc3339(),
             task_id
         ],
     )

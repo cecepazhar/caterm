@@ -55,7 +55,7 @@ pub fn list_investigations() -> Result<Vec<InvestigationRecord>, CatermError> {
 
 pub fn save_investigation(input: InvestigationInput) -> Result<InvestigationRecord, CatermError> {
     let conn = crate::db::open()?;
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = jiff::Timestamp::now().as_millisecond();
     let id = input.id.unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
 
     let existing: Option<i64> = conn

@@ -254,7 +254,7 @@ impl RemoteFileSystem for FtpFileSystem {
         loop {
             if crate::sftp::is_cancelled(&t_id) {
                 crate::sftp::clear_cancel_token(&t_id);
-                let _ = stream.finalize_put_stream(data_stream);
+                let _ = data_stream.finish();
                 let _ = stream.quit();
                 return Err(ftp_err("Transfer cancelled by user"));
             }
@@ -295,8 +295,8 @@ impl RemoteFileSystem for FtpFileSystem {
             }
         }
 
-        stream
-            .finalize_put_stream(data_stream)
+        data_stream
+            .finish()
             .map_err(|e| ftp_err(format!("FTP finalize PUT failed: {e}")))?;
         let _ = stream.quit();
         crate::sftp::clear_cancel_token(&t_id);
@@ -332,7 +332,7 @@ impl RemoteFileSystem for FtpFileSystem {
         loop {
             if crate::sftp::is_cancelled(&t_id) {
                 crate::sftp::clear_cancel_token(&t_id);
-                let _ = stream.finalize_retr_stream(data_stream);
+                let _ = data_stream.finish();
                 let _ = stream.quit();
                 return Err(ftp_err("Transfer cancelled by user"));
             }
@@ -373,8 +373,8 @@ impl RemoteFileSystem for FtpFileSystem {
             }
         }
 
-        stream
-            .finalize_retr_stream(data_stream)
+        data_stream
+            .finish()
             .map_err(|e| ftp_err(format!("FTP finalize RETR failed: {e}")))?;
         let _ = stream.quit();
         crate::sftp::clear_cancel_token(&t_id);

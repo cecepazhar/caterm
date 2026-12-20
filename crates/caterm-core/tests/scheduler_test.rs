@@ -4,25 +4,29 @@ use caterm_core::scheduler::{
     TaskExecutionLog, TaskInput, TaskStatus, TaskType, apply_retention_policy, calculate_next_run,
     delete_task, get_task_by_id, get_task_logs, list_tasks, log_execution, save_task,
 };
-use chrono::{Duration, TimeZone, Utc};
+use jiff::{SignedDuration, Timestamp};
 use std::fs::File;
 use std::io::Write;
 
+fn utc(rfc3339: &str) -> Timestamp {
+    rfc3339.parse().expect("valid RFC 3339 timestamp")
+}
+
 #[test]
 fn test_scheduler_interval_calculations() {
-    let base_time = Utc.with_ymd_and_hms(2026, 10, 6, 12, 0, 0).unwrap();
+    let base_time = utc("2026-10-06T12:00:00Z");
 
     // 1. Every Nh
     let next_6h = calculate_next_run("every 6h", Some(base_time)).expect("should parse 6h");
-    assert_eq!(next_6h, base_time + Duration::hours(6));
+    assert_eq!(next_6h, base_time + SignedDuration::from_hours(6));
 
     // 2. Every Nm
     let next_30m = calculate_next_run("every 30m", Some(base_time)).expect("should parse 30m");
-    assert_eq!(next_30m, base_time + Duration::minutes(30));
+    assert_eq!(next_30m, base_time + SignedDuration::from_mins(30));
 
     // 3. Every Nd
     let next_1d = calculate_next_run("every 1d", Some(base_time)).expect("should parse 1d");
-    assert_eq!(next_1d, base_time + Duration::days(1));
+    assert_eq!(next_1d, base_time + SignedDuration::from_hours(24));
 
     // 4. Invalid expressions
     assert!(calculate_next_run("", Some(base_time)).is_err());
@@ -32,18 +36,18 @@ fn test_scheduler_interval_calculations() {
 
 #[test]
 fn test_scheduler_cron_parsing() {
-    let base_time = Utc.with_ymd_and_hms(2026, 10, 6, 1, 30, 0).unwrap();
+    let base_time = utc("2026-10-06T01:30:00Z");
 
     // "0 2 * * *" -> 02:00 UTC today
     let next_2am = calculate_next_run("0 2 * * *", Some(base_time)).expect("cron 0 2 * * *");
-    let expected = Utc.with_ymd_and_hms(2026, 10, 6, 2, 0, 0).unwrap();
+    let expected = utc("2026-10-06T02:00:00Z");
     assert_eq!(next_2am, expected);
 
     // If current time is 03:00, "0 2 * * *" should be 02:00 tomorrow
-    let late_time = Utc.with_ymd_and_hms(2026, 10, 6, 3, 0, 0).unwrap();
+    let late_time = utc("2026-10-06T03:00:00Z");
     let next_day_2am =
         calculate_next_run("0 2 * * *", Some(late_time)).expect("cron next day 0 2 * * *");
-    let expected_next_day = Utc.with_ymd_and_hms(2026, 10, 7, 2, 0, 0).unwrap();
+    let expected_next_day = utc("2026-10-07T02:00:00Z");
     assert_eq!(next_day_2am, expected_next_day);
 }
 
@@ -137,8 +141,8 @@ fn test_sqlcipher_scheduled_tasks_and_logs_crud() {
     let log = TaskExecutionLog {
         id: uuid::Uuid::new_v4().to_string(),
         task_id: created.id.clone(),
-        started_at: Utc::now().to_rfc3339(),
-        finished_at: Some(Utc::now().to_rfc3339()),
+        started_at: caterm_core::clock::now_rfc3339(),
+        finished_at: Some(caterm_core::clock::now_rfc3339()),
         duration_ms: Some(1500),
         exit_code: Some(0),
         status: TaskStatus::Success,

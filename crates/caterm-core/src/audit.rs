@@ -40,7 +40,7 @@ pub fn log_event(
 ) -> Result<(), CatermError> {
     let conn = crate::db::open()?;
     let id = uuid::Uuid::new_v4().to_string();
-    let timestamp = chrono::Utc::now().timestamp_millis();
+    let timestamp = jiff::Timestamp::now().as_millisecond();
     let masked_details = mask_secrets(details);
 
     conn.execute(

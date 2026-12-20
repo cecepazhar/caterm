@@ -217,7 +217,7 @@ pub fn apply_backup_payload(payload: VaultBackupPayload) -> Result<usize, Caterm
                 &key.fingerprint,
                 &key.public_key,
                 "",
-                &chrono::Utc::now().to_rfc3339(),
+                &crate::clock::now_rfc3339(),
             );
             imported_count += 1;
         }

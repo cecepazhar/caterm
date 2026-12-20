@@ -173,7 +173,7 @@ pub fn verify_integrity_against_baseline(
 
     IntegrityTripwireReport {
         target_name: target_name.to_string(),
-        timestamp: chrono::Utc::now().to_rfc3339(),
+        timestamp: caterm_core::clock::now_rfc3339(),
         total_files_monitored: baseline.len(),
         tampered_count: tampered,
         items,

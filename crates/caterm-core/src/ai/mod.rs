@@ -615,7 +615,7 @@ fn parse_ai_plan_content(
         return None;
     }
 
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = jiff::Timestamp::now().as_millisecond();
     let est = format!("~{} mins", (steps.len() * 2).max(1));
 
     Some(AiExecutionPlan {
@@ -638,7 +638,7 @@ fn build_template_plan(
     host_label: Option<String>,
 ) -> AiExecutionPlan {
     let goal_lower = goal.to_lowercase();
-    let now = chrono::Utc::now().timestamp_millis();
+    let now = jiff::Timestamp::now().as_millisecond();
 
     if goal_lower.contains("laravel")
         || goal_lower.contains("php")
