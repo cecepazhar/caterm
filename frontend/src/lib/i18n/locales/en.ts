@@ -1624,6 +1624,7 @@ const en = {
       BAD_REQUEST: 'The request was not valid.',
       DEVICE_LIMIT_EXCEEDED: 'This license is already used on the maximum number of devices. Release an old device (Settings → Profile) and try again.',
       NOT_PRO: 'Inviting people needs an active Pro plan or trial.',
+      PRO_REQUIRED: 'This feature needs an active CATerm Pro license. Upgrade in Settings → Pro.',
       TEAM_FULL: 'The team is full.',
       ALREADY_INVITED: 'That email already has a pending invitation.',
       ALREADY_MEMBER: 'That person is already in your team.',

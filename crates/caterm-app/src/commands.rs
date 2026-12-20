@@ -620,10 +620,16 @@ pub async fn detect_host_os(host_id: String) -> Result<String, CatermError> {
     run_blocking(move || ssh::detect_host_os(&host_id)).await
 }
 
+// ---- Pro-only DevOps Diagnostics & Security Lab suite (blocker #1) ---------------------------
+// `ProGate.svelte` only hides these screens; every command below checks the signed licence
+// itself (`caterm_core::pro::require_pro`) before doing any work. A modified frontend store or
+// a direct `invoke()` from the webview gets `PRO_REQUIRED` instead of the result.
+
 #[tauri::command]
 pub async fn run_network_security_audit(
     host_id: String,
 ) -> Result<network_audit::AuditReport, CatermError> {
+    caterm_core::pro::require_pro()?;
     run_blocking(move || network_audit::run_network_security_audit(&host_id)).await
 }
 
@@ -631,6 +637,7 @@ pub async fn run_network_security_audit(
 pub async fn run_server_benchmark(
     host_id: String,
 ) -> Result<network_audit::ServerBenchmarkResult, CatermError> {
+    caterm_core::pro::require_pro()?;
     run_blocking(move || network_audit::run_server_benchmark(&host_id)).await
 }
 
@@ -638,11 +645,13 @@ pub async fn run_server_benchmark(
 pub async fn run_network_speed_test(
     host_id: String,
 ) -> Result<network_audit::SpeedTestResult, CatermError> {
+    caterm_core::pro::require_pro()?;
     run_blocking(move || network_audit::run_network_speed_test(&host_id)).await
 }
 
 #[tauri::command]
 pub async fn run_qos_audit(host_id: String) -> Result<network_audit::QosAuditResult, CatermError> {
+    caterm_core::pro::require_pro()?;
     run_blocking(move || network_audit::run_qos_audit(&host_id)).await
 }
 
@@ -651,6 +660,7 @@ pub async fn run_mesh_latency_matrix(
     source_host_id: String,
     target_hosts: Vec<(String, String)>,
 ) -> Result<network_audit::MeshLatencyMatrix, CatermError> {
+    caterm_core::pro::require_pro()?;
     run_blocking(move || network_audit::run_mesh_latency_matrix(&source_host_id, target_hosts))
         .await
 }
@@ -660,6 +670,7 @@ pub async fn run_pmtud_probe(
     host_id: String,
     target_ip: String,
 ) -> Result<network_audit::PmtudResult, CatermError> {
+    caterm_core::pro::require_pro()?;
     run_blocking(move || network_audit::run_pmtud_probe(&host_id, &target_ip)).await
 }
 
@@ -668,6 +679,7 @@ pub async fn run_subnet_sweep(
     host_id: String,
     cidr: String,
 ) -> Result<network_audit::SubnetSweepResult, CatermError> {
+    caterm_core::pro::require_pro()?;
     run_blocking(move || network_audit::run_subnet_sweep(&host_id, &cidr)).await
 }
 
@@ -675,6 +687,7 @@ pub async fn run_subnet_sweep(
 pub async fn run_threat_watchdog(
     host_id: String,
 ) -> Result<network_audit::ThreatWatchdogResult, CatermError> {
+    caterm_core::pro::require_pro()?;
     run_blocking(move || network_audit::run_threat_watchdog(&host_id)).await
 }
 
@@ -683,6 +696,7 @@ pub async fn run_tls_audit(
     target_host: String,
     port: Option<u16>,
 ) -> Result<network_audit::TlsAuditResult, CatermError> {
+    caterm_core::pro::require_pro()?;
     run_blocking(move || network_audit::run_tls_audit(&target_host, port)).await
 }
 
@@ -739,8 +753,12 @@ pub async fn ai_generate_plan(
     host_id: Option<String>,
     hosted: Option<bool>,
 ) -> Result<ai::AiExecutionPlan, CatermError> {
-    run_blocking(move || ai::generate_plan(&goal, host_id.as_deref(), hosted.unwrap_or(false)))
-        .await
+    let hosted = hosted.unwrap_or(false);
+    if hosted {
+        // Hosted AI (pooled quota on GCC) is Pro; BYO-key AI stays free in Community.
+        caterm_core::pro::require_pro()?;
+    }
+    run_blocking(move || ai::generate_plan(&goal, host_id.as_deref(), hosted)).await
 }
 
 #[tauri::command]
@@ -749,7 +767,12 @@ pub async fn ai_chat(
     host_label: Option<String>,
     hosted: Option<bool>,
 ) -> Result<ai::AiChatReply, CatermError> {
-    run_blocking(move || ai::chat(messages, host_label.as_deref(), hosted.unwrap_or(false))).await
+    let hosted = hosted.unwrap_or(false);
+    if hosted {
+        // Hosted AI (pooled quota on GCC) is Pro; BYO-key AI stays free in Community.
+        caterm_core::pro::require_pro()?;
+    }
+    run_blocking(move || ai::chat(messages, host_label.as_deref(), hosted)).await
 }
 
 #[tauri::command]

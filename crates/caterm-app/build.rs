@@ -7,6 +7,9 @@
 // `caterm-core/tests/arch.rs::tauri_command_registry_build_script_and_acl_agree` keeps this
 // list, the invoke handler, and capabilities/default.json in lockstep so that can't recur.
 const COMMANDS: &[&str] = &[
+    // Splash (called from the main window's boot sequence, lib/boot.ts)
+    "splash_ready",
+    "splash_step",
     // Hosts
     "list_hosts",
     "save_host",

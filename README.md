@@ -127,4 +127,4 @@ cargo build -p caterm-app --features pro --release
 
 ## 📄 License & Attribution
 - Core / Community Edition dilisensikan di bawah [MIT License](LICENSE).
-- Komponen sinkronisasi armada dan hosting AI diatur di bawah lisensi komersial CATerm Pro.
+- CATerm Pro diaktifkan lewat **serial number (license key)** yang dibeli di luar aplikasi (manual) dan diaktifkan di **Settings → Pro**; verifikasi offline via Ed25519 + HWID, guard backend `require_pro()`. Cloud Sync, Team Space, dan checkout online ditunda (Coming Soon Q1 2027 / out of scope v1).

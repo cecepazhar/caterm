@@ -1022,16 +1022,37 @@ pub fn commit_pending() -> Result<bool, CatermError> {
     Ok(false)
 }
 
+/// Pure backend gate decision, separated for tests.
+///
+/// Any `Entitlement::Valid` is enough: `evaluate` already proved the signature, the CATERM
+/// SKU, the HWID, the expiry and the clock-rollback guard before producing it (v2 lifetime
+/// keys carry `tier: "lifetime"`, members carry `tier: "team"`). Everything else — no token,
+/// expired, clock rollback, invalid signature/device/key — is denied.
+fn gate_entitlement(entitlement: &Entitlement) -> Result<(), CatermError> {
+    match entitlement {
+        Entitlement::Valid { .. } => Ok(()),
+        _ => Err(pro_err("PRO_REQUIRED")),
+    }
+}
+
 /// # Infallible: returns false when status check fails or unentitled.
 pub fn is_pro() -> bool {
     // Only a server-issued, Ed25519-signed, HWID-bound token can grant Pro (see `evaluate`).
     // No unsigned local file or hardcoded account may short-circuit this.
     status()
-        .map(|s| match s.entitlement {
-            Entitlement::Valid { ref tier, .. } => tier == "pro" || tier == "team",
-            _ => false,
-        })
+        .map(|s| gate_entitlement(&s.entitlement).is_ok())
         .unwrap_or(false)
+}
+
+/// Backend gate for every Pro-only command. Fails closed: no licence, expired token, clock
+/// rollback, invalid/other-device token or a failed status read all return
+/// `CatermError::Pro("PRO_REQUIRED")` before the feature does any work.
+///
+/// The UI `ProGate` hides Pro screens, but only this check protects the command itself when
+/// the webview is bypassed or the frontend store is edited.
+pub fn require_pro() -> Result<(), CatermError> {
+    let status = status()?;
+    gate_entitlement(&status.entitlement)
 }
 
 /// Offline status: what this device is entitled to right now, from the stored signed token.
@@ -1910,6 +1931,78 @@ mod tests {
         let a = hwid().unwrap();
         assert_eq!(a, hwid().unwrap());
         assert_eq!(a.len(), 64);
+    }
+
+    // ---- Backend Pro gate (blocker #1: enforcement outside the UI) ----
+
+    #[test]
+    fn pro_gate_allows_valid_signed_tokens() {
+        // Account token (tier pro) and team member token (tier team) both pass.
+        let (p, s) = token("dev", 2_000);
+        let (ent, _) = eval(&p, &s, "dev", 0, 1_000);
+        assert!(gate_entitlement(&ent).is_ok(), "{ent:?}");
+
+        let team_payload = json!({ "lic_id": "owner-lic", "account_id": "m", "hwid": "dev",
+            "tier": "team", "features": ["ai_hosted", "team_space"], "team_id": "t1",
+            "iat": 0, "exp": 2_000, "nonce": "n" })
+        .to_string();
+        let team_sig = STANDARD.encode(key().sign(team_payload.as_bytes()).to_bytes());
+        let (ent, _) = eval(&team_payload, &team_sig, "dev", 0, 1_000);
+        assert!(gate_entitlement(&ent).is_ok(), "{ent:?}");
+
+        // GCC License v2 lifetime key token (tier "lifetime", SKU CATERM) also passes.
+        let (p, s) = v2_token("dev", 2_000, &["CATERM"]);
+        let (ent, _) = eval(&p, &s, "dev", 0, 1_000);
+        assert!(gate_entitlement(&ent).is_ok(), "{ent:?}");
+    }
+
+    #[test]
+    fn pro_gate_denies_no_licence_expired_rollback_and_invalid() {
+        let cases = [
+            Entitlement::None,
+            Entitlement::Expired,
+            Entitlement::RevalidationRequired {
+                reason: "CLOCK_ROLLBACK".into(),
+            },
+            Entitlement::Invalid {
+                reason: "BAD_SIGNATURE".into(),
+            },
+            Entitlement::Invalid {
+                reason: "OTHER_DEVICE".into(),
+            },
+        ];
+        for ent in &cases {
+            let Err(err) = gate_entitlement(ent) else {
+                panic!("gate tertutup untuk {ent:?}");
+            };
+            assert_eq!(err.to_string(), "pro: PRO_REQUIRED", "{ent:?}");
+            assert_eq!(err.code(), "CAT-PRO-000");
+        }
+    }
+
+    #[test]
+    fn pro_gate_denies_expired_and_rolled_back_tokens_end_to_end() {
+        // Expired token (signed, right HWID) is denied.
+        let (p, s) = token("dev", 2_000);
+        let (ent, _) = eval(&p, &s, "dev", 0, 2_000);
+        assert!(gate_entitlement(&ent).is_err(), "{ent:?}");
+
+        // Clock rolled back past the 300s tolerance is denied even though exp is far away.
+        let (p, s) = token("dev", 10_000);
+        let (ent, _) = eval(&p, &s, "dev", 5_000, 1_000);
+        assert!(gate_entitlement(&ent).is_err(), "{ent:?}");
+
+        // Same token, honest clock: allowed (proves the denial came from expiry/rollback only).
+        let (ent, _) = eval(&p, &s, "dev", 0, 1_000);
+        assert!(gate_entitlement(&ent).is_ok(), "{ent:?}");
+    }
+
+    #[test]
+    fn require_pro_fails_closed_without_a_licence() {
+        let _data = crate::test_support::isolated_data_dir("pro_gate_free");
+        let err = require_pro().expect_err("no licence must be denied");
+        assert_eq!(err.to_string(), "pro: PRO_REQUIRED");
+        assert!(!is_pro());
     }
 
     // Regression for C-2: a key that merely passes the old local mod-10 checksum must not grant

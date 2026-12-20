@@ -1,7 +1,7 @@
 # CATerm Development Status & Roadmap (v2.1.49)
 
-**Last Updated:** 2 December 2026  
-**Build Status:** Passing (`./scripts/ci.sh`, `cargo check --workspace`, `cargo clippy -D warnings`, `cargo test --workspace`)  
+**Last Updated:** 20 December 2026  
+**Build Status:** `cargo clippy -p caterm-core -p caterm-app --all-targets -- -D warnings` hijau; `cargo test -p caterm-core --lib pro` 40 passed; arch test 5/5 passed (`splash_ready`/`splash_step` kini terdaftar di `build.rs` COMMANDS dan `capabilities/default.json`). `cargo test --workspace` BELUM diverifikasi (beberapa tes vault/SSH menggantung di Windows).  
 **Workspace Version:** `2.1.49` (Rust Edition 2024)
 
 ## 1. Implementation Matrix
@@ -24,12 +24,15 @@
 | **Networking & Ops** | Port Forwarding & Tunnels | Production Ready | Local, Remote, and Dynamic SOCKS5 tunnels |
 | | Agentless Server Monitoring | Production Ready | Real-time CPU, RAM, Disk, Load metrics |
 | | Network Diagnostics & Mesh | Production Ready | Latency matrix, ICMP/TCP ping, port scanner |
-| **Commercial Tier** | Ed25519 GCC Pro Licensing | Production Ready | Hardware-bound, monotonic clock validation |
-| | Zero-Knowledge Cloud Sync | Production Ready | Client-side envelope encryption for armada |
+| **Commercial Tier** | Ed25519 GCC Pro Licensing | Production Ready | Hardware-bound, monotonic clock validation. Serial-key (license key) activation via GCC core `/api/v1/licenses/*` diverifikasi end-to-end 18 Des 2026 (key `CATM99-XXXXXX-X`, tier `lifetime`, features `["pro"]`, expires ~20 Des 2026). Guard backend `require_pro()` ditegakkan di command Pro diagnostics, AI hosted, dan Security Suite (blocker #1); Directory Sync belum. |
+| | Zero-Knowledge Cloud Sync | Deferred (Coming Soon Q1 2027) | Client-side envelope encryption ada; gate `cloud_sync` feature sudah ada, tetapi tidak dijual/dikirim di v1. |
+| | Team Space | Deferred (Coming Soon Q1 2027) | API team ada; tidak dijual di v1. |
+| | Checkout online (ProUpgradeModal / open_checkout_external / webhook Mayar-Ko-fi) | Deferred (out of scope v1) | Fokus v1 = serial number dibeli di luar (manual). |
+| | Code signing Windows (Authenticode) | Belum | SmartScreen akan memperingatkan. |
 | **Platforms & Packaging** | Linux (.rpm, .deb, .AppImage) | Production Ready | Tested on Fedora 40/41, Debian, Ubuntu |
-| | Windows (.exe, portable) | Production Ready | NSIS packaging with WebView2 |
-| | Android (.apk) | Beta Ready | ARM64 build tested, mobile layout synced |
-| | macOS (.dmg) | Configured | Universal build recipe ready |
+| | Windows (.exe, portable) | Beta | NSIS packaging dengan WebView2; belum code-signed. |
+| | Android (.apk) | Beta | ARM64 build tested, mobile layout synced |
+| | macOS (.dmg) | Configured | Universal build recipe ready; belum diuji penuh |
 
 ## 2. Immediate Next Tasks
 - [x] Integrate Custom Skills and Floating Smart Assistant in frontend UI.
@@ -37,10 +40,15 @@
 - [x] Configure Minisign auto-updater manifest for production release distribution.
 - [x] Finalize Product Hunt launch campaign assets and Maker's comment submission.
 
-## 3. Belum Selesai / Perlu Verifikasi Manual (audit 2 Des 2026)
+## 3. Belum Selesai / Perlu Verifikasi Manual (audit 18 Des 2026)
+- [x] Guard backend Pro (`require_pro()`) ditegakkan di 9 command `run_*` diagnostics, AI hosted, dan 11 command Security Suite (blocker #1) — diverifikasi `cargo test -p caterm-core --lib pro` (40 passed) dan smoke test serial key nyata.
+- [ ] Directory & Broadcast Sync (`plan_sync`, `execute_sync`, `start_watch`) masih hanya dijaga `ProGate` di UI; belum ada `require_pro()` di backend.
+- [ ] 11 command Security Suite (`commands_pro_security::*`) belum ada di `build.rs` COMMANDS dan `capabilities/default.json`, jadi kemungkinan ditolak ACL saat runtime; arch test belum memeriksa command di luar `commands::`.
+- [x] Serial-key (license key) activation end-to-end terverifikasi terhadap GCC nyata (key `CATM99-XXXXXX-X`, tier `lifetime`).
 - [ ] Uji login SSH 2FA di server nyata (`pam_google_authenticator`; password+OTP, publickey+OTP).
-- [ ] Uji GUI lisensi: aktivasi, revoke, batas device; transaksi pembayaran live (Creem/Mayar/Ko-fi).
-- [ ] `ProUpgradeModal` dan command `open_checkout_external` belum ada (checkout saat ini via URL dinamis di `ProGate.svelte`).
+- [ ] Uji GUI lisensi (aktivasi, revoke, batas device) lewat UI desktop; transaksi pembayaran live (Mayar/Ko-fi) — **out of scope v1** (fokus serial number dibeli manual).
 - [ ] Code signing Windows (Authenticode) belum ada; macOS notarization bergantung secret Apple di CI.
 - [ ] macOS `.dmg` belum dibangun/diuji; Android masih Beta.
-- [ ] Cloud Sync & Team Space tetap "Coming Soon (Q1 2027)".
+- [ ] Cloud Sync & Team Space = "Coming Soon (Q1 2027)" (deferred).
+- [ ] `SHA256SUMS.txt` masih v2.1.18 — harus diregenerasi saat rilis v2.1.49.
+- [x] Arch test `splash_ready`/`splash_step` (build.rs COMMANDS) gagal sejak commit `9bc5669` — diperbaiki 20 Des 2026 (COMMANDS + izin ACL); uji visual splash di aplikasi belum.

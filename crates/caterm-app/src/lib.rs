@@ -370,16 +370,27 @@ pub fn run_with_start(start: std::time::Instant) {
             commands::submit_crash_report,
             commands::dismiss_crash_report,
             commands::submit_feedback,
+            #[cfg(feature = "pro")]
             commands_pro_security::pro_blast_shield_check,
+            #[cfg(feature = "pro")]
             commands_pro_security::pro_paste_sentinel_check,
+            #[cfg(feature = "pro")]
             commands_pro_security::pro_laptop_posture_scan,
+            #[cfg(feature = "pro")]
             commands_pro_security::pro_integrity_create_baseline,
+            #[cfg(feature = "pro")]
             commands_pro_security::pro_integrity_verify,
+            #[cfg(feature = "pro")]
             commands_pro_security::pro_ephemeral_key_create,
+            #[cfg(feature = "pro")]
             commands_pro_security::pro_ephemeral_keys_list,
+            #[cfg(feature = "pro")]
             commands_pro_security::pro_ephemeral_key_revoke,
+            #[cfg(feature = "pro")]
             commands_pro_security::pro_jump_proxy_probe,
+            #[cfg(feature = "pro")]
             commands_pro_security::pro_docker_probe_scan,
+            #[cfg(feature = "pro")]
             commands_pro_security::pro_session_audit_verify,
         ])
         .build(tauri::generate_context!())

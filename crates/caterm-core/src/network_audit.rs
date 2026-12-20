@@ -1379,8 +1379,10 @@ pub fn run_tls_audit(target_host: &str, port: Option<u16>) -> Result<TlsAuditRes
         ));
     }
 
-    let script = format!(
-        r#"
+    #[cfg(not(windows))]
+    let raw = {
+        let script = format!(
+            r#"
 host="{target}"
 port="{port}"
 out=$(echo | openssl s_client -servername "$host" -connect "$host:$port" 2>/dev/null || true)
@@ -1389,10 +1391,7 @@ cipher=$(echo "$out" | grep -i "Cipher    :" | awk '{{print $3}}' || echo "Unkno
 echo "$dates"
 echo "CIPHER|$cipher"
 "#
-    );
-
-    #[cfg(not(windows))]
-    let raw = {
+        );
         let mut cmd = std::process::Command::new("sh");
         cmd.args(["-c", &script]);
         let out = cmd.output().map_err(|e| {

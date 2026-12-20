@@ -336,3 +336,107 @@ fn tauri_command_registry_build_script_and_acl_agree() {
          {granted_without_command:?}"
     );
 }
+
+/// Test 5 (blocker #1): Pro-only Tauri commands must enforce the licence in Rust
+/// (`caterm_core::pro::require_pro()`), not only via the frontend `ProGate`. Every `run_*`
+/// DevOps command, the hosted-AI commands and every command in `commands/pro_security.rs`
+/// must call the guard before doing work. A new Pro command that forgets it turns this red.
+#[test]
+fn pro_only_tauri_commands_check_the_licence_in_backend() {
+    let app_src = workspace_root()
+        .join("crates")
+        .join("caterm-app")
+        .join("src");
+    let mut violations: Vec<String> = Vec::new();
+
+    let commands_rs = std::fs::read_to_string(app_src.join("commands.rs"))
+        .expect("gagal membaca caterm-app/src/commands.rs");
+    let commands = tauri_command_bodies(&commands_rs);
+    let run_cmds: Vec<&(String, String)> = commands
+        .iter()
+        .filter(|(name, _)| name.starts_with("run_"))
+        .collect();
+    assert_eq!(
+        run_cmds.len(),
+        9,
+        "daftar run_* berubah — periksa apakah command baru memang fitur Pro: {:?}",
+        run_cmds.iter().map(|(n, _)| n).collect::<Vec<_>>()
+    );
+    for (name, body) in &commands {
+        let pro_only = name.starts_with("run_") || name == "ai_chat" || name == "ai_generate_plan";
+        if pro_only && !body.contains("require_pro") {
+            violations.push(format!("commands.rs: {name} tidak memanggil require_pro()"));
+        }
+    }
+
+    let pro_security_rs = std::fs::read_to_string(app_src.join("commands").join("pro_security.rs"))
+        .expect("gagal membaca caterm-app/src/commands/pro_security.rs");
+    let pro_security = tauri_command_bodies(&pro_security_rs);
+    assert!(
+        !pro_security.is_empty(),
+        "pro_security.rs tidak berisi #[tauri::command]"
+    );
+    for (name, body) in &pro_security {
+        if !body.contains("require_pro") {
+            violations.push(format!(
+                "commands/pro_security.rs: {name} tidak memanggil require_pro()"
+            ));
+        }
+    }
+
+    assert!(
+        violations.is_empty(),
+        "PELANGGARAN blocker #1: command Pro tanpa gerbang lisensi di backend: {violations:?}"
+    );
+}
+
+/// `(fn name, body text)` for every `#[tauri::command]` in `src`.
+fn tauri_command_bodies(src: &str) -> Vec<(String, String)> {
+    let lines: Vec<&str> = src.lines().collect();
+    let mut out = Vec::new();
+    let mut i = 0usize;
+    while i < lines.len() {
+        if !lines[i].trim_start().starts_with("#[tauri::command") {
+            i += 1;
+            continue;
+        }
+        let mut name = String::new();
+        let mut j = i + 1;
+        while j < lines.len() {
+            if let Some(pos) = lines[j].find("fn ") {
+                name = lines[j][pos + 3..]
+                    .split(['(', '<', ' '])
+                    .next()
+                    .unwrap_or("")
+                    .to_string();
+                break;
+            }
+            j += 1;
+        }
+        let mut body = String::new();
+        let mut depth: i32 = 0;
+        let mut started = false;
+        let mut k = j;
+        while k < lines.len() {
+            for ch in lines[k].chars() {
+                if ch == '{' {
+                    depth += 1;
+                    started = true;
+                } else if ch == '}' {
+                    depth -= 1;
+                }
+            }
+            if started {
+                body.push_str(lines[k]);
+                body.push('\n');
+            }
+            if started && depth == 0 {
+                break;
+            }
+            k += 1;
+        }
+        out.push((name, body));
+        i = k + 1;
+    }
+    out
+}

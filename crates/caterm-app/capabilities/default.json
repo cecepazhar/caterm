@@ -7,6 +7,8 @@
     "core:default",
     "core:window:default",
     "core:window:allow-start-dragging",
+    "allow-splash-ready",
+    "allow-splash-step",
     "allow-list-hosts",
     "allow-save-host",
     "allow-test-host-connection",

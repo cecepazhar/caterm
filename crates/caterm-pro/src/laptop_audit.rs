@@ -34,6 +34,7 @@ pub struct LaptopPostureReport {
 }
 
 /// Audit local ~/.ssh permissions
+#[cfg_attr(not(unix), allow(unused_mut))]
 fn check_ssh_directory() -> (Vec<LaptopPostureFinding>, usize) {
     let mut findings = Vec::new();
     let mut scanned_keys = 0;
@@ -104,6 +105,7 @@ fn check_ssh_directory() -> (Vec<LaptopPostureFinding>, usize) {
 }
 
 /// Recursively find and check `.env` files for unencrypted secrets in current working directory / common project paths
+#[cfg_attr(not(unix), allow(unused_mut, unused_variables))]
 fn check_env_files() -> (Vec<LaptopPostureFinding>, usize) {
     let mut findings = Vec::new();
     let mut scanned_env = 0;

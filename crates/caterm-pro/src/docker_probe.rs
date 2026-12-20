@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+#[cfg(unix)]
 use std::fs;
 use std::path::Path;
 
@@ -84,6 +85,7 @@ pub fn run_docker_security_probe(
             "/run/user/1000/docker.sock",
         ];
         let mut found_path = "/var/run/docker.sock".to_string();
+        #[cfg_attr(not(unix), allow(unused_mut))]
         let mut perms = None;
 
         for p in standard_paths {

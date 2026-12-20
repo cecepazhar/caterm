@@ -1625,6 +1625,7 @@ const id: Dictionary = {
       BAD_REQUEST: 'Permintaan tidak valid.',
       DEVICE_LIMIT_EXCEEDED: 'Lisensi ini sudah dipakai di jumlah perangkat maksimum. Lepas salah satu perangkat lama (Pengaturan → Profil) lalu coba lagi.',
       NOT_PRO: 'Mengundang orang membutuhkan paket Pro atau trial yang aktif.',
+      PRO_REQUIRED: 'Fitur ini memerlukan lisensi CATerm Pro yang aktif. Upgrade di Pengaturan → Pro.',
       TEAM_FULL: 'Tim sudah penuh.',
       ALREADY_INVITED: 'Email itu sudah punya undangan yang menunggu.',
       ALREADY_MEMBER: 'Orang itu sudah ada di tim Anda.',
