@@ -283,7 +283,7 @@
   const EYE_BUTTON = 'absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors p-1';
 
   // Pro & License tab: one lifetime serial price, rupiah in the Indonesian interface.
-  const currency: Currency = defaultCurrency();
+  const currency: Currency = $derived(defaultCurrency());
   const price = $derived(serialPrice(currency));
   // HOLD(serial-v1): subscription billing toggle (pricing v5.1).
   // let billing = $state<BillingInterval>('monthly');
