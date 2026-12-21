@@ -231,6 +231,9 @@
   //   }
   // }
 
+  let releaseBusy = $state(false);
+
+  /** Frees the slot on the server; when that fails the serial stays here and the toast says why. */
   async function releaseKeyDevice() {
     const ok = await confirmModal(
       t('pro.account.deactivateKeyConfirm'),
@@ -240,6 +243,7 @@
       t('common.cancel')
     );
     if (!ok) return;
+    releaseBusy = true;
     try {
       await proLogout();
       setProfilePlan('free');
@@ -247,6 +251,8 @@
       showToast(t('pro.account.keyDeactivated'), 'info');
     } catch (err) {
       showToast(proErrorMessage(err), 'error');
+    } finally {
+      releaseBusy = false;
     }
   }
 
@@ -674,7 +680,7 @@
           <p class="text-sm font-semibold text-neutral-900 dark:text-white">{t('pro.account.keyActiveTitle')}</p>
           <p class="{MUTED} text-xs mt-0.5">{t('pro.account.keyActiveBody')}</p>
         </div>
-        <Button type="button" onclick={releaseKeyDevice} variant="danger" size="sm" class="shrink-0">
+        <Button type="button" onclick={releaseKeyDevice} disabled={releaseBusy || pro.syncing} loading={releaseBusy} variant="danger" size="sm" class="shrink-0">
           {t('pro.account.deactivateKey')}
         </Button>
       </div>
@@ -840,11 +846,17 @@
                 </Badge>
               {/if}
             </div>
-            {#if pro.needsRenewal}
-              <Button type="button" onclick={renewSerial} disabled={pro.syncing} loading={pro.syncing} variant="neutral" size="sm" class="shrink-0">
-                {t('pro.renewal.retry')}
+            <div class="flex flex-wrap gap-2 shrink-0">
+              {#if pro.needsRenewal}
+                <Button type="button" onclick={renewSerial} disabled={releaseBusy || pro.syncing} loading={pro.syncing} variant="neutral" size="sm">
+                  {t('pro.renewal.retry')}
+                </Button>
+              {/if}
+              <!-- Shown for every stored serial, expired or not: this is where buyers are sent. -->
+              <Button type="button" onclick={releaseKeyDevice} disabled={releaseBusy || pro.syncing} loading={releaseBusy} variant="danger" size="sm">
+                {t('pro.account.deactivateKey')}
               </Button>
-            {/if}
+            </div>
           </div>
           {#if ent.state === 'valid'}
             <p class="text-[11px] text-neutral-500">{t('pro.renewal.tokenUntil', { date: formatProDate(ent.expiresAt) })}</p>
@@ -1079,28 +1091,6 @@
                       {t('settings.subscription.activateLicense')}
                     </Button>
                   </div>
-                </div>
-              {:else}
-                <div class="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 p-3 flex items-center justify-between gap-2">
-                  <div>
-                    <p class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                      {t('settings.subscription.licenseActive')}
-                    </p>
-                    {#if pro.status?.licenseKeyMasked}
-                      <p class="text-xs font-mono text-neutral-500 dark:text-neutral-400 mt-0.5">
-                        {pro.status.licenseKeyMasked}
-                      </p>
-                    {/if}
-                  </div>
-                  <Button
-                    type="button"
-                    onclick={releaseKeyDevice}
-                    variant="outline"
-                    size="sm"
-                    class="shrink-0"
-                  >
-                    {t('settings.subscription.deactivateKey')}
-                  </Button>
                 </div>
               {/if}
             </div>

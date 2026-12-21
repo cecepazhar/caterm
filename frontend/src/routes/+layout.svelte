@@ -2,7 +2,7 @@
   import "../app.css";
   import { Button } from '@cecepazhar/caui';
   import LockScreen from '$lib/components/LockScreen.svelte';
-  import { onVaultUnlocked, onVaultLocked } from '$lib/stores/pro.svelte';
+  import { onVaultUnlocked, onVaultLocked, onWindowActive } from '$lib/stores/pro.svelte';
   import HeaderQuickControls from '$lib/components/HeaderQuickControls.svelte';
   import NotificationCenter from '$lib/components/NotificationCenter.svelte';
   import Logo from '$lib/components/Logo.svelte';
@@ -548,7 +548,7 @@
       case 'broadcastInput': {
         if (!onSession || sessionTabs.length < 2) return false;
         if (!pro.isPro) {
-          showToast('Broadcast Sync adalah fitur Pro eksklusif ($10/bulan)', 'warning');
+          showToast(t('shell.broadcastInputPro'), 'warning');
           return true;
         }
         const active = toggleBroadcastInput();
@@ -559,6 +559,11 @@
         return true;
       }
     }
+  }
+
+  // Renews the serial token of an app that is never closed or locked (throttled in the store).
+  function checkProWhenActive() {
+    if (isUnlocked && !document.hidden) void onWindowActive();
   }
 
   function handleShortcut(e: KeyboardEvent) {
@@ -593,7 +598,9 @@
     if (tabMenu && !(e.target as HTMLElement | null)?.closest('[data-tab-menu]')) tabMenu = null;
   }}
   onresize={() => (tabMenu = null)}
+  onfocus={checkProWhenActive}
 />
+<svelte:document onvisibilitychange={checkProWhenActive} />
 
 <NotificationCenter />
 {#if isUnlocked}
@@ -776,7 +783,7 @@
         onToggleAi={handleAiToggle}
         onToggleBroadcast={() => {
           if (!pro.isPro) {
-            showToast('Broadcast Sync adalah fitur Pro eksklusif ($10/bulan)', 'warning');
+            showToast(t('shell.broadcastInputPro'), 'warning');
             return;
           }
           const active = toggleBroadcastInput();

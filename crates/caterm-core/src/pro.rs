@@ -11,8 +11,9 @@
 //!   costs the licence server about one request per device per month. A device offline for
 //!   longer than the token lifetime drops to Free until it reconnects.
 //! - [`logout`] ("Lepas perangkat ini") frees the device slot at once through
-//!   `/licenses/deactivate`. Moving a serial from the GCC dashboard takes effect when the old
-//!   device's token runs out.
+//!   `/licenses/deactivate`; while the server cannot confirm it, the serial stays on this
+//!   device. Moving a serial from the GCC dashboard takes effect when the old device's token
+//!   runs out.
 //!
 //! HOLD(serial-v1): the account (email + password), Team, trial, Cloud Sync and hosted-AI
 //! usage functions below are kept but not reachable from the app — their Tauri commands are
@@ -385,14 +386,33 @@ pub struct ProAccount {
     pub name: String,
 }
 
+/// Licence info for display only: it is stored unsigned, so it never decides entitlement (see
+/// [`Entitlement`]). A serial's stored copy ([`license_view`]) has no `entitled`, may have a
+/// null `tier`, and carries `current_period_end` as the server's RFC 3339 `expires_at`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all(serialize = "camelCase", deserialize = "snake_case"))]
 pub struct ProLicense {
     pub status: String,
+    #[serde(default, deserialize_with = "null_as_empty")]
     pub tier: String,
     pub trial_ends_at: Option<i64>,
+    #[serde(default, deserialize_with = "unix_or_rfc3339")]
     pub current_period_end: Option<i64>,
+    /// Account licences only (HOLD(serial-v1)); false for serials.
+    #[serde(default)]
     pub entitled: bool,
+}
+
+fn null_as_empty<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    Ok(Option::<String>::deserialize(d)?.unwrap_or_default())
+}
+
+/// Unix seconds, or an RFC 3339 string as GCC's core API sends dates; anything else is `None`.
+fn unix_or_rfc3339<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<i64>, D::Error> {
+    Ok(match Value::deserialize(d)? {
+        Value::String(s) => s.parse::<jiff::Timestamp>().ok().map(|t| t.as_second()),
+        other => other.as_i64(),
+    })
 }
 
 /// What the account may do right now: through its own licence (`tier` "pro") or as a member
@@ -1260,7 +1280,8 @@ fn sync_action(state: Option<&StoredState>, entitlement: &Entitlement, now: i64)
 }
 
 /// Renews the serial token when `sync_action` says so; otherwise returns the local status
-/// without touching the network. Called once when the vault opens.
+/// without touching the network. Called when the vault opens and, at most once an hour, when the
+/// window becomes active again.
 pub fn sync() -> Result<SyncOutcome, CatermError> {
     let conn = open_db()?;
     let state = load_state(&conn)?;
@@ -1340,7 +1361,7 @@ pub fn activate_license_key(key: &str) -> Result<ProStatus, CatermError> {
     });
     let (status, value) = core_request("/licenses/activate", Some(&body))?;
     if status != 200 {
-        return Err(core_error(status, &value));
+        return Err(serial_error(status, &value));
     }
     let data = value.get("data").cloned().unwrap_or(Value::Null);
     store_core_grant(&conn, &clean_key, &data, &hwid)?;
@@ -1364,7 +1385,7 @@ fn refresh_license_key(conn: &Connection, state: &StoredState) -> Result<SyncOut
         Some(&json!({ "license_key": key, "device_id": hwid })),
     )?;
     if status != 200 {
-        return Err(core_error(status, &value));
+        return Err(serial_error(status, &value));
     }
     let data = value.get("data").cloned().unwrap_or(Value::Null);
     let valid = data.get("valid").and_then(Value::as_bool) == Some(true);
@@ -1472,6 +1493,25 @@ fn core_error(status: u16, body: &Value) -> CatermError {
         }
         (_, Some(m)) => pro_err(m.to_string()),
         _ => pro_err(format!("HTTP_{status}")),
+    }
+}
+
+/// [`core_error`] for the serial endpoints, with GCC's remaining prose turned into codes the UI
+/// translates: a licence that is not active ("license berstatus: revoked"), one past its date,
+/// and server failures, whose text is not meant for users.
+fn serial_error(status: u16, body: &Value) -> CatermError {
+    let message = body
+        .pointer("/error/message")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if status >= 500 {
+        pro_err(format!("HTTP_{status}"))
+    } else if message.starts_with("license berstatus") {
+        pro_err("LICENSE_INACTIVE")
+    } else if message == "license sudah kedaluwarsa" {
+        pro_err("LICENSE_EXPIRED")
+    } else {
+        core_error(status, body)
     }
 }
 
@@ -1715,19 +1755,37 @@ fn key_deactivation_body(state: &StoredState, hwid: &str) -> Option<Value> {
     Some(json!({ "license_key": key, "device_id": hwid }))
 }
 
-/// Signs out on this device: releases the device slot / revokes the refresh token on the
-/// server (best effort — being offline must not keep someone signed in) and forgets the local
-/// session and licence. A key that could not be released offline can still be freed by support.
+/// Decides from the answer to `POST /licenses/deactivate` (`None` = server not reached) whether
+/// the serial may be forgotten here. `Ok` = the slot is free: released now or earlier (GCC
+/// answers 200 to both), or the server does not know the serial (its own JSON 404, not one from
+/// a proxy). Any other answer is an error and the serial must be kept, or its slot would stay
+/// taken with nothing left on this device to release it.
+fn release_result(answer: Option<(u16, &Value)>) -> Result<(), CatermError> {
+    match answer {
+        Some((200..=299, body)) if body.is_object() => Ok(()),
+        Some((404, body)) if body.get("error").is_some() => Ok(()),
+        None | Some((500.., _)) => Err(pro_err("RELEASE_OFFLINE")),
+        Some((status, _)) => Err(pro_err(format!("HTTP_{status}"))),
+    }
+}
+
+/// "Release this device": frees the serial's device slot on the server, then forgets the serial
+/// and token here. When the server cannot be reached or does not confirm, nothing is cleared and
+/// the error says so (`RELEASE_OFFLINE`), so the user can try again online. An account session
+/// of older builds, or a row without a serial, is only forgotten locally, without a request.
 pub fn logout() -> Result<(), CatermError> {
     *PENDING.lock() = None;
     let conn = open_db()?;
     // HOLD(serial-v1): an account session of builds before 2.1.50 is only forgotten locally;
     // v2.1.50 never calls /auth/*. Before, an `else if !state.refresh_token.is_empty()` branch
     // revoked it on the server:
+    let hwid = hwid();
     if let Some(state) = load_state(&conn)?
-        && let Some(body) = hwid().ok().and_then(|h| key_deactivation_body(&state, &h))
+        && let Some(body) = key_deactivation_body(&state, hwid.as_deref().unwrap_or_default())
     {
-        let _ = core_request("/licenses/deactivate", Some(&body));
+        hwid?; // without the device id the server could not free this slot
+        let answer = core_request("/licenses/deactivate", Some(&body)).ok();
+        release_result(answer.as_ref().map(|(status, body)| (*status, body)))?;
         // {
         //     let _ = request(
         //         "POST",
@@ -2010,6 +2068,105 @@ mod tests {
         assert!(
             key_deactivation_body(&stored("", Some(json!({ "tier": "pro" }))), "hw-1").is_none()
         );
+    }
+
+    #[test]
+    fn release_clears_only_when_the_server_no_longer_holds_the_slot() {
+        let ok = json!({ "success": true, "data": { "success": true } });
+        assert!(release_result(Some((200, &ok))).is_ok());
+        let unknown =
+            json!({ "success": false, "error": { "message": "license tidak ditemukan" } });
+        assert!(release_result(Some((404, &unknown))).is_ok());
+    }
+
+    #[test]
+    fn release_keeps_the_serial_when_the_server_did_not_confirm() {
+        let offline = "pro: RELEASE_OFFLINE";
+        assert_eq!(release_result(None).unwrap_err().to_string(), offline);
+        let failed = json!({ "success": false, "error": { "message": "gagal deaktivasi device" } });
+        for status in [500, 502, 503, 530] {
+            let err = release_result(Some((status, &failed))).unwrap_err();
+            assert_eq!(err.to_string(), offline, "{status}");
+        }
+        // Not GCC's own answer (proxy or firewall page, body is not JSON), or refused.
+        for status in [200, 403, 404, 429] {
+            let err = release_result(Some((status, &Value::Null))).unwrap_err();
+            assert_eq!(err.to_string(), format!("pro: HTTP_{status}"));
+        }
+    }
+
+    #[test]
+    fn serial_errors_become_translatable_codes() {
+        let err = |status, message: &str| {
+            serial_error(
+                status,
+                &json!({ "success": false, "error": { "message": message } }),
+            )
+            .to_string()
+        };
+        assert_eq!(
+            err(404, "license tidak ditemukan"),
+            "pro: LICENSE_NOT_FOUND"
+        );
+        assert_eq!(
+            err(400, "license berstatus: revoked"),
+            "pro: LICENSE_INACTIVE"
+        );
+        assert_eq!(
+            err(400, "license sudah kedaluwarsa"),
+            "pro: LICENSE_EXPIRED"
+        );
+        assert_eq!(
+            err(400, "maximum device limit reached (max 1 devices)"),
+            "pro: DEVICE_LIMIT_EXCEEDED"
+        );
+        assert_eq!(err(500, "database error"), "pro: HTTP_500");
+    }
+
+    // ---- Licence info shown in Settings (display only) ----
+
+    #[test]
+    fn stored_serial_licence_parses_for_display() {
+        // Exactly what `license_view` stores, in this version and in v2.1.50 caches.
+        let data = json!({ "plan_tier": "lifetime", "expires_at": null, "max_devices": 1 });
+        let view = license_view("CATM99-AAAAAA-9", &data, true);
+        let lic: ProLicense = serde_json::from_value(view).expect("lifetime serial parses");
+        assert_eq!(
+            (lic.status.as_str(), lic.tier.as_str()),
+            ("active", "lifetime")
+        );
+        assert_eq!(lic.current_period_end, None);
+        assert!(!lic.entitled);
+
+        // Dated licence: GCC sends RFC 3339; account licences carried Unix seconds.
+        for expires_at in [json!("2027-01-15T07:00:00+07:00"), json!(1_799_971_200)] {
+            let data = json!({ "plan_tier": "annual", "expires_at": expires_at });
+            let view = license_view("CATM99-AAAAAA-9", &data, true);
+            let lic: ProLicense = serde_json::from_value(view).unwrap();
+            assert_eq!(lic.current_period_end, Some(1_799_971_200));
+        }
+
+        // A server answer without a tier still shows the rest.
+        let view = license_view("CATM99-AAAAAA-9", &json!({}), false);
+        let lic: ProLicense = serde_json::from_value(view).unwrap();
+        assert_eq!((lic.status.as_str(), lic.tier.as_str()), ("inactive", ""));
+    }
+
+    #[test]
+    fn licence_info_never_grants_pro() {
+        let conn = Connection::open_in_memory().unwrap();
+        let mut forged = license_view("CATM99-AAAAAA-9", &json!({ "plan_tier": "lifetime" }), true);
+        forged["entitled"] = json!(true);
+        save_key_license(&conn, &forged, None).unwrap();
+        let state = load_state(&conn).unwrap().unwrap();
+        let lic: ProLicense = serde_json::from_value(state.license.unwrap()).unwrap();
+        assert!(lic.entitled, "the forged value is shown as stored");
+        let token = state
+            .token
+            .as_ref()
+            .map(|(p, s, v)| (p.as_str(), s.as_str(), *v));
+        let (ent, _) = evaluate(token, test_key, "dev", 0, 100);
+        assert!(gate_entitlement(&ent).is_err(), "{ent:?}");
     }
 
     // ---- D4 renewal window (T2.1) and account-session hold (T1.3) ----
