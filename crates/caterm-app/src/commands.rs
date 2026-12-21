@@ -30,6 +30,13 @@ pub async fn splash_step(app: tauri::AppHandle, text: String, pct: Option<f64>) 
     crate::splash::step(&app, &text, pct);
 }
 
+/// Edition of the running binary, so the UI can tell "enter your serial" from "get CATerm Pro".
+/// Display only: Pro commands are guarded by `caterm_core::pro::require_pro`.
+#[tauri::command]
+pub fn app_edition(edition: tauri::State<'_, crate::Edition>) -> crate::Edition {
+    *edition
+}
+
 #[tauri::command]
 pub async fn window_minimize(#[allow(unused_variables)] window: tauri::Window) {
     #[cfg(not(target_os = "android"))]

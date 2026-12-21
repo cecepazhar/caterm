@@ -34,6 +34,15 @@ pub mod commands_pro_security {
 use serde::Serialize;
 use tauri::Emitter;
 
+/// Which edition this binary is. The frontend is the same build in both and asks for it through
+/// the `app_edition` command ("community" / "pro").
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Edition {
+    Community,
+    Pro,
+}
+
 /// Payload for the `ssh://output` event. One event per chunk the PTY reader thread produces.
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -96,7 +105,37 @@ pub fn run() {
     run_with_start(std::time::Instant::now());
 }
 
+/// Starts the app built from this repo: its own edition, its own context, no extra plugins.
 pub fn run_with_start(start: std::time::Instant) {
+    let edition = if cfg!(feature = "pro") {
+        Edition::Pro
+    } else {
+        Edition::Community
+    };
+    // `disallowed_methods`: `tauri::generate_context!()` expands to code that calls
+    // `std::process::exit` internally (Tauri's own codegen, not ours) — the lint attributes that
+    // call to this statement's span.
+    #[allow(clippy::disallowed_methods)]
+    let context = tauri::generate_context!();
+    run_with(start, edition, context, Vec::new());
+}
+
+/// Extension point for an app crate outside this repo (docs/adr-0001-pro-extension-point.md):
+/// the same app, plus `plugins`.
+///
+/// `context` has to come from `tauri::generate_context!()` in the *calling* crate. The ACL is
+/// resolved into the context at compile time, so a plugin this crate does not know about is only
+/// callable (`plugin:<name>|<command>`) when the caller's own capabilities grant it.
+///
+/// Plugins are initialized before the `setup` hook below runs: a plugin's own setup must not
+/// touch the data directory (on Android its path is only set in that hook) or expect the main
+/// window. A plugin that reuses the name of a built-in one replaces it.
+pub fn run_with(
+    start: std::time::Instant,
+    edition: Edition,
+    context: tauri::Context,
+    plugins: Vec<Box<dyn tauri::plugin::Plugin<tauri::Wry>>>,
+) {
     #[cfg(target_os = "linux")]
     {
         // Set GLib prgname and application name so Wayland/X11 compositors
@@ -114,11 +153,9 @@ pub fn run_with_start(start: std::time::Instant) {
     // Unrecoverable: if the Tauri runtime itself fails to start, the process has no
     // useful state to continue in. This is the one sanctioned exception to the
     // zero-panic policy (REQ-04) outside #[cfg(test)] — see ledger-v2.md KA-05.
-    // `disallowed_methods` is also allowed here: `tauri::generate_context!()` expands to
-    // code that calls `std::process::exit` internally (Tauri's own codegen, not ours) —
-    // the lint attributes that call to this statement's span.
-    #[allow(clippy::expect_used, clippy::disallowed_methods)]
+    #[allow(clippy::expect_used)]
     let builder = tauri::Builder::default()
+        .manage(edition)
         .plugin(tauri_plugin_process::init())
         // The frontend imports @tauri-apps/plugin-dialog (native save/open dialogs on the
         // Command Logs CSV export and the Snippets import/export) and @tauri-apps/plugin-fs
@@ -139,7 +176,11 @@ pub fn run_with_start(start: std::time::Instant) {
         }
     }));
 
-    #[allow(clippy::expect_used, clippy::disallowed_methods)]
+    let builder = plugins
+        .into_iter()
+        .fold(builder, |builder, plugin| builder.plugin_boxed(plugin));
+
+    #[allow(clippy::expect_used)]
     builder
         // splash.html selesai dimuat -> baru tampilkan jendela splash (tidak ada kilatan kosong).
         .on_page_load(|webview, payload| {
@@ -220,6 +261,7 @@ pub fn run_with_start(start: std::time::Instant) {
         .invoke_handler(tauri::generate_handler![
             commands::splash_ready,
             commands::splash_step,
+            commands::app_edition,
             commands::list_hosts,
             commands::save_host,
             commands::test_host_connection,
@@ -401,7 +443,7 @@ pub fn run_with_start(start: std::time::Instant) {
             #[cfg(feature = "pro")]
             commands_pro_security::pro_session_audit_verify,
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building tauri application")
         .run(|_app_handle, event| {
             if let tauri::RunEvent::Exit = event {

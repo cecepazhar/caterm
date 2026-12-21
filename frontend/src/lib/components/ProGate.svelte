@@ -21,13 +21,16 @@
   // One price, paid once (serial-only v2.1.50). HOLD(serial-v1): the monthly subscription price
   // and the trial footnote are gone with the subscription.
   const price = $derived(serialPrice());
+  // The Community app does not contain the Pro features: a serial (even a valid one already on
+  // this device) opens nothing here, so the gate points to the Pro app instead.
+  const community = $derived(pro.isCommunityEdition);
 
   function handleUpgrade() {
     openExternalUrl(pricingUrl());
   }
 </script>
 
-{#if pro && !pro.isPro}
+{#if community || !pro.isPro}
   <div class="relative w-full h-full min-h-[220px] rounded-xl overflow-hidden border border-neutral-200/80 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-900/50">
     <!-- Blurred Background Content Preview -->
     <div class="filter blur-md pointer-events-none select-none opacity-30 p-4 w-full h-full" aria-hidden="true">
@@ -45,10 +48,10 @@
       </h3>
 
       <p class="text-xs text-neutral-300 max-w-sm mb-5 leading-relaxed">
-        {resolvedDesc}
+        {community ? t('pro.gate.communityDesc') : resolvedDesc}
       </p>
 
-      {#if pro.needsRenewal}
+      {#if !community && pro.needsRenewal}
         <p class="text-xs text-amber-300 max-w-sm -mt-2 mb-4 leading-relaxed" role="status">
           {t('pro.renewal.needed')}
         </p>
@@ -62,14 +65,16 @@
           onclick={handleUpgrade}
           class="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-neutral-950 font-semibold tracking-wide border-0 shadow-md transform hover:scale-[1.02] active:scale-[0.98]"
         >
-          {t('pro.gate.buyCta', { price })}
+          {community ? t('pro.gate.communityCta') : t('pro.gate.buyCta', { price })}
         </Button>
-        <a
-          href="/settings?tab=subscription"
-          class="px-4 py-2 rounded-lg border border-neutral-600 hover:border-neutral-400 text-neutral-300 hover:text-white text-xs font-medium transition-colors"
-        >
-          {t('pro.gate.enterSerial')}
-        </a>
+        {#if !community}
+          <a
+            href="/settings?tab=subscription"
+            class="px-4 py-2 rounded-lg border border-neutral-600 hover:border-neutral-400 text-neutral-300 hover:text-white text-xs font-medium transition-colors"
+          >
+            {t('pro.gate.enterSerial')}
+          </a>
+        {/if}
       </div>
 
       <p class="mt-4 text-[11px] text-neutral-400">

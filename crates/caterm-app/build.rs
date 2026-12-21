@@ -10,6 +10,8 @@ const COMMANDS: &[&str] = &[
     // Splash (called from the main window's boot sequence, lib/boot.ts)
     "splash_ready",
     "splash_step",
+    // Edition ("pro" / "community")
+    "app_edition",
     // Hosts
     "list_hosts",
     "save_host",

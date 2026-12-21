@@ -13,9 +13,11 @@ import {
   type ProStatus,
   type SyncOutcome
 } from '$lib/api/pro';
+import { appEdition, type AppEdition } from '$lib/api/edition';
 import { setProfilePlan } from '$lib/stores/profile.svelte';
 
 let status = $state<ProStatus | null>(null);
+let edition = $state<AppEdition | null>(null);
 let serverAvailable = $state<boolean | null>(null);
 let syncing = $state(false);
 
@@ -29,6 +31,13 @@ export function getPro() {
       // GCC License v2: only the backend's verdict on the Ed25519-signed token counts. Licence
       // JSON, sign-in state and localStorage are editable on this machine and never grant Pro.
       return status?.entitlement?.state === 'valid';
+    },
+    /**
+     * This is the Community app: Pro features are not in the binary, so a serial cannot unlock
+     * them here. False until the backend answered (and in the browser preview).
+     */
+    get isCommunityEdition() {
+      return edition === 'community';
     },
     /** HOLD(serial-v1): access through someone else's team. Always false for serials. */
     get isTeamMember() {
@@ -53,7 +62,19 @@ export function getPro() {
   };
 }
 
+/** Asks once which edition is running; the answer cannot change while the app is open. */
+async function loadEdition(): Promise<void> {
+  if (edition) return;
+  try {
+    edition = await appEdition();
+  } catch {
+    // Browser preview: stays null, which shows the same gate as the Pro edition.
+  }
+}
+
 export async function refreshProStatus(): Promise<void> {
+  // The lock screen calls this first, so the edition is known before any ProGate is shown.
+  void loadEdition();
   try {
     status = await proStatus();
     setProfilePlan(status?.entitlement?.state === 'valid' ? 'pro' : 'free');

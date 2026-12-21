@@ -1,5 +1,7 @@
 # CATerm Open-Core vs Pro Extension Architecture
 
+> Rencana pemisahan ke repo private (plugin Tauri, `run_with`): lihat [ADR-0001](adr-0001-pro-extension-point.md).
+
 ## 1. Executive Summary
 
 CATerm mengadopsi model pemisahan arsitektur **Open-Core**:
