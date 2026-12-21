@@ -3,8 +3,9 @@
 // never downgrades a paying user while the token lasts (GCC issues 30-day tokens).
 //
 // Serial-only v2.1.50: no account sign-in, Cloud Sync, Team or trial (HOLD(serial-v1)), and
-// no periodic timer. The vault opening asks the backend once; the backend contacts the licence
-// server only in the token's last 7 days, so a normal launch sends nothing.
+// no periodic timer. The backend is asked when the vault opens and, at most once an hour, when
+// the window becomes active again; it contacts the licence server only in the token's last 7
+// days, so a normal launch sends nothing.
 import {
   proStatus,
   proServerAvailable,
@@ -117,17 +118,29 @@ export function setProStatus(next: ProStatus): void {
   status = next;
 }
 
+/** An app left open for weeks must still renew, but switching windows must not add up. */
+const ACTIVE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
+let lastCheckAt = 0;
+
 /**
  * Called once the vault is open. Asks the backend once: it renews the serial token only in the
  * token's last 7 days (or when it ran out), and drops a sign-in left by builds before 2.1.50.
  */
 export async function onVaultUnlocked(): Promise<void> {
+  lastCheckAt = Date.now();
   // HOLD(serial-v1): saving a lock-screen sign-in (proCommitPending) and the Cloud Sync of the
   // vault (proSyncVault, at unlock and every 6 hours) are gone with the account sign-in.
   await refreshProStatus();
   if (status?.signedIn || status?.licenseKeyMasked) {
     void syncPro().catch(() => {});
   }
+}
+
+/** Window focused or visible again (vault open): same check as at unlock, at most once an hour. */
+export async function onWindowActive(): Promise<void> {
+  // abs(): a clock set back must not postpone the check.
+  if (Math.abs(Date.now() - lastCheckAt) < ACTIVE_CHECK_INTERVAL_MS) return;
+  await onVaultUnlocked();
 }
 
 /** Vault locked: keep the status only while its signed entitlement is valid. */
