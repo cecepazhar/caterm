@@ -4,7 +4,8 @@
   import { listGroups, saveGroup, deleteGroup, type GroupRecord } from '$lib/api/groups';
   import { listHosts, type HostRecord } from '$lib/api/hosts';
   import { listSnippets, type SnippetRecord } from '$lib/api/snippets';
-  import { listScheduledTasks, type ScheduledTaskRecord } from '$lib/api/tasks';
+  // HOLD(scheduler): scheduled tasks are hidden, here and wherever this marker appears below.
+  // import { listScheduledTasks, type ScheduledTaskRecord } from '$lib/api/tasks';
   import { invoke } from '@tauri-apps/api/core';
   import { t } from '$lib/i18n/index.svelte';
   import { PageHeader, Button, Input, Badge, Modal, Pagination } from '@cecepazhar/caui';
@@ -14,7 +15,7 @@
   const ALL_CATEGORIES = [
     { id: 'hosts', label: 'Hosts & Servers', path: 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
     { id: 'snippets', label: 'Command Snippets', path: 'M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8' },
-    { id: 'tasks', label: 'Scheduled Tasks', path: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
+    // HOLD(scheduler) { id: 'tasks', label: 'Scheduled Tasks', path: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
     { id: 'tunnels', label: 'Port Forwarding', path: 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4' },
     { id: 'keys', label: 'SSH Keys', path: 'M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z' },
     { id: 'totp', label: '2FA Authenticator', path: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z' },
@@ -28,7 +29,7 @@
   let groups = $state<GroupRecord[]>([]);
   let availableHosts = $state<HostRecord[]>([]);
   let availableSnippets = $state<SnippetRecord[]>([]);
-  let availableTasks = $state<ScheduledTaskRecord[]>([]);
+  // HOLD(scheduler) let availableTasks = $state<ScheduledTaskRecord[]>([]);
   let availableTotp = $state<any[]>([]);
   let availableKeys = $state<any[]>([]);
   let availableTunnels = $state<any[]>([]);
@@ -53,7 +54,7 @@
       listGroups(),
       listHosts(),
       listSnippets(),
-      listScheduledTasks().catch(() => [])
+      // HOLD(scheduler) listScheduledTasks().catch(() => [])
     ]);
 
     if (results[0].status === 'fulfilled') {
@@ -74,11 +75,12 @@
       console.error('Failed to load snippets:', results[2].reason);
     }
 
-    if (results[3].status === 'fulfilled') {
-      availableTasks = results[3].value || [];
-    } else {
-      console.error('Failed to load scheduled tasks:', results[3].reason);
-    }
+    // HOLD(scheduler)
+    // if (results[3].status === 'fulfilled') {
+    //   availableTasks = results[3].value || [];
+    // } else {
+    //   console.error('Failed to load scheduled tasks:', results[3].reason);
+    // }
 
     invoke('list_totp_entries').then((res: any) => { availableTotp = res || []; }).catch(() => {});
     invoke('list_keys').then((res: any) => { availableKeys = res || []; }).catch(() => {});
@@ -120,7 +122,7 @@
     formName = '';
     formColor = '#3b82f6';
     formSelectedHosts = [];
-    formSelectedCategories = ['hosts', 'snippets', 'tasks'];
+    formSelectedCategories = ['hosts', 'snippets'];
     isAddModalOpen = true;
   }
 

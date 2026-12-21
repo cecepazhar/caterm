@@ -506,37 +506,40 @@ pub async fn generate_current_totp(
     run_blocking(move || caterm_core::totp_store::generate_current_totp(&secret_or_id)).await
 }
 
-#[tauri::command]
-pub async fn list_scheduled_tasks()
--> Result<Vec<caterm_core::scheduler::task::ScheduledTaskRecord>, CatermError> {
-    run_blocking(caterm_core::scheduler::store::list_tasks).await
-}
-
-#[tauri::command]
-pub async fn save_scheduled_task(
-    input: caterm_core::scheduler::task::TaskInput,
-) -> Result<caterm_core::scheduler::task::ScheduledTaskRecord, CatermError> {
-    run_blocking(move || caterm_core::scheduler::store::save_task(input)).await
-}
-
-#[tauri::command]
-pub async fn delete_scheduled_task(id: String) -> Result<(), CatermError> {
-    run_blocking(move || caterm_core::scheduler::store::delete_task(&id)).await
-}
-
-#[tauri::command]
-pub async fn trigger_task_run_now(
-    task_id: String,
-) -> Result<caterm_core::scheduler::task::TaskExecutionLog, CatermError> {
-    run_blocking(move || caterm_core::scheduler::runner::execute_task_now(&task_id)).await
-}
-
-#[tauri::command]
-pub async fn get_task_execution_logs(
-    task_id: String,
-) -> Result<Vec<caterm_core::scheduler::task::TaskExecutionLog>, CatermError> {
-    run_blocking(move || caterm_core::scheduler::store::get_task_logs(&task_id)).await
-}
+// HOLD(scheduler): the five scheduled-task commands are not registered in v2.1.50, because
+// scheduled tasks never ran: the runner logged success without executing anything.
+// Before bringing them back, make scheduler::runner run the task and fire it on schedule.
+// #[tauri::command]
+// pub async fn list_scheduled_tasks()
+// -> Result<Vec<caterm_core::scheduler::task::ScheduledTaskRecord>, CatermError> {
+//     run_blocking(caterm_core::scheduler::store::list_tasks).await
+// }
+//
+// #[tauri::command]
+// pub async fn save_scheduled_task(
+//     input: caterm_core::scheduler::task::TaskInput,
+// ) -> Result<caterm_core::scheduler::task::ScheduledTaskRecord, CatermError> {
+//     run_blocking(move || caterm_core::scheduler::store::save_task(input)).await
+// }
+//
+// #[tauri::command]
+// pub async fn delete_scheduled_task(id: String) -> Result<(), CatermError> {
+//     run_blocking(move || caterm_core::scheduler::store::delete_task(&id)).await
+// }
+//
+// #[tauri::command]
+// pub async fn trigger_task_run_now(
+//     task_id: String,
+// ) -> Result<caterm_core::scheduler::task::TaskExecutionLog, CatermError> {
+//     run_blocking(move || caterm_core::scheduler::runner::execute_task_now(&task_id)).await
+// }
+//
+// #[tauri::command]
+// pub async fn get_task_execution_logs(
+//     task_id: String,
+// ) -> Result<Vec<caterm_core::scheduler::task::TaskExecutionLog>, CatermError> {
+//     run_blocking(move || caterm_core::scheduler::store::get_task_logs(&task_id)).await
+// }
 
 #[tauri::command]
 pub async fn delete_snippet(id: String) -> Result<(), CatermError> {

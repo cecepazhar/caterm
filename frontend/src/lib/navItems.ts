@@ -41,11 +41,12 @@ export function navItems(): NavItem[] {
       label: t('nav.investigations'),
       path: 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z'
     },
-    {
-      href: '/tasks',
-      label: t('nav.tasks'),
-      path: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'
-    },
+    // HOLD(scheduler): the page is kept in $lib/held/TasksPage.svelte.
+    // {
+    //   href: '/tasks',
+    //   label: t('nav.tasks'),
+    //   path: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z'
+    // },
     {
       href: '/port-forwarding',
       label: t('nav.portForwarding'),

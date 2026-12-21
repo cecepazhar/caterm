@@ -64,12 +64,13 @@
           icon: monitoringIcon,
           action: () => navigateTo('/monitoring'),
         },
-        {
-          id: 'tasks',
-          label: t('nav.tasks') || 'Tasks',
-          icon: tasksIcon,
-          action: () => navigateTo('/tasks'),
-        },
+        // HOLD(scheduler): scheduled tasks are hidden.
+        // {
+        //   id: 'tasks',
+        //   label: t('nav.tasks') || 'Tasks',
+        //   icon: tasksIcon,
+        //   action: () => navigateTo('/tasks'),
+        // },
         {
           id: 'port-forwarding',
           label: t('nav.portForwarding') || 'Port Fwd',

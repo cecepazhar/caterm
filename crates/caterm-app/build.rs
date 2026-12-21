@@ -37,11 +37,12 @@ const COMMANDS: &[&str] = &[
     "delete_totp_entry",
     "generate_current_totp",
     // Scheduled Tasks & Automation (REQ-38)
-    "list_scheduled_tasks",
-    "save_scheduled_task",
-    "delete_scheduled_task",
-    "trigger_task_run_now",
-    "get_task_execution_logs",
+    // HOLD(scheduler): not registered in v2.1.50, see lib.rs.
+    // HOLD(scheduler) "list_scheduled_tasks",
+    // HOLD(scheduler) "save_scheduled_task",
+    // HOLD(scheduler) "delete_scheduled_task",
+    // HOLD(scheduler) "trigger_task_run_now",
+    // HOLD(scheduler) "get_task_execution_logs",
     // Port forwarding
     "list_tunnels",
     "save_tunnel",

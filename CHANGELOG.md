@@ -12,6 +12,7 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan proy
 - **Harga di aplikasi:** satu serial lifetime **$29 / Rp 299.000** (Rupiah untuk antarmuka bahasa Indonesia), 1 perangkat, update gratis 2.x. Skema v5.1 (License Key bulanan/tahunan, langganan, Founder All-Package) disimpan di `HELD_PRICING`.
 - **Cek lisensi hemat server:** `pro::sync()` hanya meminta token baru pada 7 hari terakhir masa token (`RENEW_WINDOW_SECS`); timer 6 jam dan panggilan `/health` server akun saat membuka Settings dihapus. Sesi akun dari versi lama dihapus secara lokal tanpa menghubungi API akun.
 - Tombol **Beli serial** membuka halaman harga tanpa parameter akun; ProGate menampilkan harga sekali bayar dan tombol **Masukkan serial**.
+- **Tugas Terjadwal disembunyikan.** Fitur ini mencatat "berhasil" tanpa menjalankan perintah apa pun, dan jadwalnya tidak pernah berjalan. Menu, halaman, dan 5 command-nya ditahan (`HOLD(scheduler)`); tugas yang sudah tersimpan tetap ada di vault.
 
 ### Added
 - Pesan "Lisensi perlu diperpanjang" (Settings dan ProGate) bila token habis saat offline, tombol **Perpanjang sekarang**, dan tanggal token berikutnya habis.

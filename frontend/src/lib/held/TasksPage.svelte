@@ -1,3 +1,5 @@
+<!-- HOLD(scheduler): was routes/tasks/+page.svelte. Hidden in v2.1.50 because the backend runner logs
+     success without running anything. Move it back once crates/caterm-core/src/scheduler/runner.rs works. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import {
