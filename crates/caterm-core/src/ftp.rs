@@ -10,12 +10,22 @@ use std::fs::File;
 use std::io::{Cursor, Read, Write};
 use std::path::Path;
 use std::str::FromStr;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use suppaftp::native_tls::TlsConnector;
+use suppaftp::types::FileType;
 use suppaftp::{NativeTlsConnector, NativeTlsFtpStream};
 
 fn ftp_err(msg: impl Into<String>) -> CatermError {
     CatermError::Ftp(FtpError::Generic(msg.into()))
+}
+
+/// How long giving up on a transfer may wait for each remaining server reply.
+const ABORT_REPLY_TIMEOUT: Duration = Duration::from_secs(3);
+
+/// Call before abandoning a transfer. Finishing a `TransferStream`, or just dropping it, reads the
+/// server's completion reply without a timeout, so a silent server would block the caller forever.
+fn limit_reply_wait(stream: &NativeTlsFtpStream) {
+    let _ = stream.get_ref().set_read_timeout(Some(ABORT_REPLY_TIMEOUT));
 }
 
 /// FTP / FTPS backend implementing `RemoteFileSystem`.
@@ -55,6 +65,12 @@ impl FtpFileSystem {
         stream
             .login(&host.username, &password)
             .map_err(|e| ftp_err(format!("FTP login failed for {}: {e}", host.username)))?;
+
+        // FTP starts in ASCII mode, where the server and suppaftp's `put_file` rewrite line
+        // endings and corrupt files. Without binary mode no transfer is safe, so refusal is fatal.
+        stream
+            .transfer_type(FileType::Binary)
+            .map_err(|e| ftp_err(format!("FTP server refused binary mode: {e}")))?;
 
         Ok(stream)
     }
@@ -108,6 +124,10 @@ impl RemoteFileSystem for FtpFileSystem {
             let base_p = path.unwrap_or("/");
 
             for line in lines {
+                // `ls -l` header that some servers send; suppaftp parses it as a file name.
+                if line.starts_with("total ") {
+                    continue;
+                }
                 if let Ok(file) = suppaftp::list::File::from_str(&line) {
                     let name = file.name().to_string();
                     if name == "." || name == ".." {
@@ -180,10 +200,10 @@ impl RemoteFileSystem for FtpFileSystem {
 
     fn write_file(&self, remote_path: &str, data: &[u8]) -> Result<(), CatermError> {
         let p = remote_path.to_string();
-        let mut cursor = Cursor::new(data.to_vec());
         self.with_stream(|stream| {
+            // A new reader for each attempt: a shared one is at its end when the retry starts.
             stream
-                .put_file(&p, &mut cursor)
+                .put_file(&p, &mut Cursor::new(data))
                 .map_err(|e| ftp_err(format!("FTP STOR failed for {p}: {e}")))?;
             Ok(())
         })
@@ -254,22 +274,25 @@ impl RemoteFileSystem for FtpFileSystem {
         loop {
             if crate::sftp::is_cancelled(&t_id) {
                 crate::sftp::clear_cancel_token(&t_id);
+                limit_reply_wait(&stream);
                 let _ = data_stream.finish();
                 let _ = stream.quit();
                 return Err(ftp_err("Transfer cancelled by user"));
             }
 
-            let n = local_file
-                .read(&mut buffer)
-                .map_err(|e| ftp_err(format!("Failed to read local file: {e}")))?;
+            let n = local_file.read(&mut buffer).map_err(|e| {
+                limit_reply_wait(&stream);
+                ftp_err(format!("Failed to read local file: {e}"))
+            })?;
             if n == 0 {
                 break;
             }
 
             if let Some(chunk) = buffer.get(..n) {
-                data_stream
-                    .write_all(chunk)
-                    .map_err(|e| ftp_err(format!("FTP write failed: {e}")))?;
+                data_stream.write_all(chunk).map_err(|e| {
+                    limit_reply_wait(&stream);
+                    ftp_err(format!("FTP write failed: {e}"))
+                })?;
             }
 
             bytes_transferred += n as u64;
@@ -332,22 +355,25 @@ impl RemoteFileSystem for FtpFileSystem {
         loop {
             if crate::sftp::is_cancelled(&t_id) {
                 crate::sftp::clear_cancel_token(&t_id);
+                limit_reply_wait(&stream);
                 let _ = data_stream.finish();
                 let _ = stream.quit();
                 return Err(ftp_err("Transfer cancelled by user"));
             }
 
-            let n = data_stream
-                .read(&mut buffer)
-                .map_err(|e| ftp_err(format!("FTP read failed: {e}")))?;
+            let n = data_stream.read(&mut buffer).map_err(|e| {
+                limit_reply_wait(&stream);
+                ftp_err(format!("FTP read failed: {e}"))
+            })?;
             if n == 0 {
                 break;
             }
 
             if let Some(chunk) = buffer.get(..n) {
-                local_file
-                    .write_all(chunk)
-                    .map_err(|e| ftp_err(format!("Failed to write local file: {e}")))?;
+                local_file.write_all(chunk).map_err(|e| {
+                    limit_reply_wait(&stream);
+                    ftp_err(format!("Failed to write local file: {e}"))
+                })?;
             }
 
             bytes_transferred += n as u64;
