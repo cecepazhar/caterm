@@ -9,6 +9,7 @@
     "core:window:allow-start-dragging",
     "allow-splash-ready",
     "allow-splash-step",
+    "allow-app-edition",
     "allow-list-hosts",
     "allow-save-host",
     "allow-test-host-connection",

@@ -1604,6 +1604,8 @@ const en = {
       defaultDesc: 'This feature needs a CATerm Pro serial number activated on this device.',
       buyCta: 'Buy Pro ({{price}}, once)',
       enterSerial: 'Enter serial',
+      communityDesc: 'Available in CATerm Pro. This is the Community edition, which does not include this feature.',
+      communityCta: 'See CATerm Pro',
       footnote: 'One payment · 1 device · free updates for {{major}}.x · no subscription',
       // HOLD(serial-v1): subscription CTA and trial footnote.
       activateCta: 'Activate Pro ({{price}}/mo)',

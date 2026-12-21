@@ -1605,6 +1605,8 @@ const id: Dictionary = {
       defaultDesc: 'Fitur ini memerlukan serial number CATerm Pro yang aktif di perangkat ini.',
       buyCta: 'Beli Pro ({{price}}, sekali)',
       enterSerial: 'Masukkan serial',
+      communityDesc: 'Tersedia di CATerm Pro. Ini edisi Community, yang tidak memuat fitur ini.',
+      communityCta: 'Lihat CATerm Pro',
       footnote: 'Sekali bayar · 1 perangkat · update gratis untuk {{major}}.x · tanpa langganan',
       // HOLD(serial-v1): CTA langganan dan catatan trial.
       activateCta: 'Aktivasi Pro ({{price}}/bulan)',
