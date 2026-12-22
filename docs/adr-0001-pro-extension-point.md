@@ -96,3 +96,12 @@ Kedua edisi memakai build frontend yang sama. `app_edition()` menjawab `"pro"` a
 ## Konsekuensi
 
 Feature `pro` dan pendaftaran `commands_pro_security` tetap ada sampai command dipindah, sehingga build default tidak berubah bagi pengguna. Setelah pindah, feature itu, `crates/caterm-pro`, dan entri `allow-pro-*`/`allow-run-*` terkait dihapus dari repo ini. Kode yang sudah pernah terbit di repo publik tetap berlisensi MIT di riwayat Git; pemisahan ini melindungi kode Pro berikutnya.
+
+## Keputusan pemilik 22 Desember 2026: alamat update Pro
+
+Edisi Pro memakai **alamat update sendiri** yang terpisah dari Community. Config Pro tidak boleh memuat endpoint Community (`caterm.fathforce.com/api/releases/caterm/latest.json` maupun `github.com/cecepazhar/caterm/releases/latest/download/latest.json`). Endpoint Pro didaftarkan bersama pembuatan repo privat (T3.1), sebelum rilis Pro pertama; `tauri.conf.json` Community di repo ini tidak berubah. Rinciannya:
+
+- Endpoint Pro: `https://caterm.fathforce.com/api/releases/caterm-pro/latest.json` (server sendiri), dengan manifest yang hanya memuat artefak Pro.
+- Endpoint cadangan Pro, bila diperlukan: rilis repo privat, bukan rilis repo publik.
+- `plugins.updater.pubkey` Pro boleh sama selama manifest Pro ditandatangani kunci itu; bila kunci dipisah, pubkey ikut diganti.
+- Pengujian: build Pro tidak boleh pernah mengunduh `latest.json` milik Community.
