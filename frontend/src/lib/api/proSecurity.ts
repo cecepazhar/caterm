@@ -51,10 +51,11 @@ export interface LaptopPostureFinding {
 
 export interface LaptopPostureReport {
   timestamp: string;
-  overallScore: number;
+  overallScore: number | null;
+  permissionsChecked: boolean;
   findings: LaptopPostureFinding[];
-  scannedSshKeys: number;
-  scannedEnvFiles: number;
+  scannedSshKeys: number | null;
+  scannedEnvFiles: number | null;
   scannedListeningPorts: number;
 }
 
@@ -63,7 +64,7 @@ export type FileIntegrityStatus = 'unchanged' | 'modified' | 'missing' | 'permis
 export interface BaselineFileRecord {
   path: string;
   sha256Hash: string;
-  mode: number;
+  mode: number | null;
   size: number;
 }
 
@@ -72,8 +73,8 @@ export interface IntegrityCheckItem {
   status: FileIntegrityStatus;
   baselineHash: string;
   currentHash?: string;
-  baselineMode: number;
-  currentMode?: number;
+  baselineMode: number | null;
+  currentMode?: number | null;
   alertMessage?: string;
 }
 
@@ -146,14 +147,15 @@ export interface HopProbeStatus {
   name: string;
   host: string;
   port: number;
-  reachable: boolean;
-  latencyMs?: number;
-  error?: string;
+  /** null: not known, the hop is behind the first bastion. */
+  reachable: boolean | null;
+  latencyMs: number | null;
+  error: string | null;
 }
 
 export interface JumpChainProbeResult {
   chainId: string;
-  isFullyTraversable: boolean;
+  firstHopReachable: boolean | null;
   hopStatuses: HopProbeStatus[];
   sshProxyCommand: string;
   sshJumpDirective: string;
@@ -187,10 +189,11 @@ export interface DockerProbeReport {
   dockerSocketPath: string;
   socketPermissions?: string;
   tcpExposedUnauth: boolean;
+  containersChecked: boolean;
   containersScanned: number;
   findings: DockerSecurityFinding[];
   containers: ContainerAuditSummary[];
-  securityScore: number;
+  securityScore: number | null;
 }
 
 export interface CastChunk {

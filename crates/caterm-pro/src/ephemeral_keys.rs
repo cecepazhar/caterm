@@ -140,7 +140,8 @@ pub fn list_ephemeral_keys() -> Vec<EphemeralKeyStatus> {
     results
 }
 
-/// Manually revokes or marks an ephemeral key as deleted
+/// Marks the key as revoked in this app's list. It does not touch any server: a public key that
+/// was added to an `authorized_keys` file has to be removed there.
 pub fn revoke_ephemeral_key(id: &str) -> Result<bool, String> {
     let mut store = EPHEMERAL_KEY_STORE.lock();
     if let Some(key) = store.get_mut(id) {

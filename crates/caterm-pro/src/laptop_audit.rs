@@ -26,10 +26,13 @@ pub struct LaptopPostureFinding {
 #[serde(rename_all = "camelCase")]
 pub struct LaptopPostureReport {
     pub timestamp: String,
-    pub overall_score: u32,
+    /// `None` where file permissions are not checked: most of the score would be a guess.
+    pub overall_score: Option<u32>,
+    /// SSH and .env file permissions are only checked on Linux and macOS.
+    pub permissions_checked: bool,
     pub findings: Vec<LaptopPostureFinding>,
-    pub scanned_ssh_keys: usize,
-    pub scanned_env_files: usize,
+    pub scanned_ssh_keys: Option<usize>,
+    pub scanned_env_files: Option<usize>,
     pub scanned_listening_ports: usize,
 }
 
@@ -243,14 +246,28 @@ pub fn run_laptop_posture_scan() -> LaptopPostureReport {
             AuditSeverity::Info => score -= 1,
         }
     }
-    let overall_score = score.clamp(0, 100) as u32;
+    let permissions_checked = cfg!(unix);
 
     LaptopPostureReport {
         timestamp: caterm_core::clock::now_rfc3339(),
-        overall_score,
+        overall_score: permissions_checked.then(|| score.clamp(0, 100) as u32),
+        permissions_checked,
         findings: all_findings,
-        scanned_ssh_keys: ssh_keys,
-        scanned_env_files: env_files,
+        scanned_ssh_keys: permissions_checked.then_some(ssh_keys),
+        scanned_env_files: permissions_checked.then_some(env_files),
         scanned_listening_ports: ports,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn score_exists_only_where_permissions_are_checked() {
+        let report = run_laptop_posture_scan();
+        assert_eq!(report.permissions_checked, cfg!(unix));
+        assert_eq!(report.overall_score.is_some(), cfg!(unix));
+        assert_eq!(report.scanned_ssh_keys.is_some(), cfg!(unix));
     }
 }

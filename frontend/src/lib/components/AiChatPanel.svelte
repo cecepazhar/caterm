@@ -22,6 +22,7 @@
   import { showToast } from '$lib/stores/uiNotifications.svelte';
   import { errorText } from '$lib/errors';
   import { t } from '$lib/i18n/index.svelte';
+  import { measured } from '$lib/measure';
   import { getPro } from '$lib/stores/pro.svelte';
   import ProGate from '$lib/components/ProGate.svelte';
 
@@ -292,13 +293,13 @@
           const exposedCount = auditReport.inboundPorts.filter(p => p.isWildcard && (p.riskLevel === 'CRITICAL' || p.riskLevel === 'HIGH')).length;
           const leakCount = auditReport.egressResults.filter(e => e.status === 'OPEN_LEAK').length;
           const outputText = `DevOps Security Audit Selesai:
-- Skor Keamanan: ${score}%
+- Skor Keamanan: ${score === null ? measured(score) : `${score}%`}
 - Inbound Exposure (0.0.0.0): ${exposedCount} port berisiko
 - Egress Leaks: ${leakCount} port terbuka keluar
-- Latency probe: ${auditReport.latencyProbe.avgLatencyMs.toFixed(1)} ms (${auditReport.latencyProbe.packetLossPct}% loss)
+- Latency probe: ${measured(auditReport.latencyProbe.avgLatencyMs, 'ms')} (${auditReport.latencyProbe.packetLossPct === null ? measured(null) : `${auditReport.latencyProbe.packetLossPct}%`} loss)
 - Rekomendasi: Periksa tab Investigasi / Audit Hub untuk detail lengkap.`;
           runs[i] = { status: 'ok', output: outputText };
-          showToast(t('aiChat.securityAuditFinished', { score }), score >= 70 ? 'success' : 'error');
+          showToast(t('aiChat.securityAuditFinished', { score: score === null ? measured(score) : score }), score !== null && score >= 70 ? 'success' : 'error');
           return true;
         }
 

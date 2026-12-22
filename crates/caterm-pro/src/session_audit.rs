@@ -119,6 +119,8 @@ impl SessionAuditRecorder {
             .map(|c| c.prev_hash.clone())
             .unwrap_or_else(|| self.prev_hash.clone());
 
+        let is_valid = verify_session_audit_chain(&genesis, &self.chunks);
+
         AuditBlockReceipt {
             session_id: self.session_id.clone(),
             total_chunks: self.chunks.len(),
@@ -127,7 +129,7 @@ impl SessionAuditRecorder {
             end_timestamp: now,
             genesis_hash: genesis,
             terminal_hash: self.prev_hash.clone(),
-            is_valid: true,
+            is_valid,
         }
     }
 }
