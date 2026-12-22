@@ -21,7 +21,6 @@
 	import { getPerformancePrefs, setPerformancePrefs, type PerformancePrefs } from '$lib/api/performance';
   import { t, intlLocale } from '$lib/i18n/index.svelte';
   // HOLD(serial-v1): import ProLoginForm from '$lib/components/ProLoginForm.svelte';
-  import ProGate from '$lib/components/ProGate.svelte';
   import { getPro, refreshProStatus, syncPro } from '$lib/stores/pro.svelte';
   import { proLogout, proActivateLicense } from '$lib/api/pro';
   import { proErrorMessage } from '$lib/pro/errors';
@@ -816,9 +815,7 @@
           <h2 class="text-lg font-semibold text-neutral-900 dark:text-white">{t('settings.ai.title')}</h2>
           <p class="{MUTED} text-sm">{t('settings.ai.subtitle')}</p>
         </div>
-        <ProGate title="AI Provider & Routing Matrix Pro" description="Konfigurasi model LLM pihak ketiga via BYOK (Bring Your Own Key) dan routing cerdas memerlukan akun CATerm Pro.">
-          <AiSettingsForm />
-        </ProGate>
+        <AiSettingsForm />
       </Card>
     </div>
   {:else if activeTab === 'subscription'}
