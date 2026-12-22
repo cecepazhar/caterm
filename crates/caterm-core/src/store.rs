@@ -13,7 +13,7 @@
 use crate::db;
 use crate::error::{CatermError, DbError};
 use crate::groups;
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -236,6 +236,10 @@ pub(crate) fn save_host_in(
                         ))
                     },
                 )
+                .optional()
+                // A failed read must not pass for "new host": the upsert below would then
+                // replace the stored secret with nothing.
+                .map_err(|e| CatermError::Db(DbError::Generic(format!("gagal membaca host: {e}"))))?
                 .unwrap_or((now, None, None)),
             None => (now, None, None),
         };

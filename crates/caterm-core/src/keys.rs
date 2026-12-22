@@ -217,6 +217,9 @@ pub fn generate_key(input: KeyInput) -> Result<KeyRecord, CatermError> {
     })
 }
 
+/// Inserts or updates a key from a backup. An empty `private_key` means the backup does not
+/// carry it: a key already in the vault then keeps its private key (and the public key and
+/// fingerprint that belong to it) and only takes the name, a new one is stored public-only.
 pub fn restore_key_with_private(
     id: &str,
     name: &str,
@@ -228,25 +231,26 @@ pub fn restore_key_with_private(
 ) -> Result<(), CatermError> {
     let data_info = crate::paths::resolve_data_dir()?;
     let key = crate::vault::load_or_create_local_key(&data_info.path)?;
-    let encrypted_secret = if !private_key.is_empty() {
-        crate::secret::encrypt(&key, private_key)?
+    let encrypted_secret = crate::secret::encrypt(&key, private_key)?;
+    let on_conflict = if private_key.is_empty() {
+        "name = excluded.name"
     } else {
-        // Preserves public-only key entry if private key was absent
-        crate::secret::encrypt(&key, "")?
+        "name = excluded.name,
+            algorithm = excluded.algorithm,
+            fingerprint = excluded.fingerprint,
+            public_key = excluded.public_key,
+            secret_enc = excluded.secret_enc"
     };
 
     let conn = crate::db::open()?;
     init_table(&conn)?;
 
     conn.execute(
-        "INSERT INTO ssh_keys (id, name, algorithm, fingerprint, public_key, secret_enc, created_at)
+        &format!(
+            "INSERT INTO ssh_keys (id, name, algorithm, fingerprint, public_key, secret_enc, created_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-         ON CONFLICT(id) DO UPDATE SET
-            name = excluded.name,
-            algorithm = excluded.algorithm,
-            fingerprint = excluded.fingerprint,
-            public_key = excluded.public_key,
-            secret_enc = excluded.secret_enc",
+         ON CONFLICT(id) DO UPDATE SET {on_conflict}"
+        ),
         rusqlite::params![
             id,
             name,

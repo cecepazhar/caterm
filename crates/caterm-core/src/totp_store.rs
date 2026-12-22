@@ -100,6 +100,8 @@ pub fn list_totp_entries() -> Result<Vec<TotpEntryRecord>, CatermError> {
     Ok(entries)
 }
 
+/// Every 2FA entry with its secret. One that cannot be decrypted is returned with an empty
+/// secret, so the caller can report it instead of losing it silently.
 pub fn list_totp_for_backup() -> Result<Vec<TotpBackupRecord>, CatermError> {
     let key = get_active_dek()?;
     let key_hex = hex::encode(key);
@@ -124,14 +126,12 @@ pub fn list_totp_for_backup() -> Result<Vec<TotpBackupRecord>, CatermError> {
         let (id, label, issuer, secret_enc) =
             r.map_err(|e| CatermError::Db(DbError::Generic(e.to_string())))?;
 
-        if let Ok(secret) = crate::secret::decrypt(&key_hex, &secret_enc) {
-            records.push(TotpBackupRecord {
-                id,
-                label,
-                issuer,
-                secret,
-            });
-        }
+        records.push(TotpBackupRecord {
+            id,
+            label,
+            issuer,
+            secret: crate::secret::decrypt(&key_hex, &secret_enc).unwrap_or_default(),
+        });
     }
 
     Ok(records)
