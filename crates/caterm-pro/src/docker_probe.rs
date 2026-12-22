@@ -44,10 +44,14 @@ pub struct DockerProbeReport {
     pub docker_socket_path: String,
     pub socket_permissions: Option<String>,
     pub tcp_exposed_unauth: bool,
+    /// False when no container list was supplied: containers were not looked at, which is not
+    /// the same as finding nothing wrong with them.
+    pub containers_checked: bool,
     pub containers_scanned: usize,
     pub findings: Vec<DockerSecurityFinding>,
     pub containers: Vec<ContainerAuditSummary>,
-    pub security_score: u32,
+    /// `None` when no Docker daemon was found to score.
+    pub security_score: Option<u32>,
 }
 
 /// SENSITIVE HOST PATHS that should never be mounted read-write into untrusted containers
@@ -65,7 +69,8 @@ const SENSITIVE_HOST_DIRECTORIES: &[&str] = &[
     "/etc/sudoers",
 ];
 
-/// Probes docker socket permissions, potential unauthenticated daemon ports, and inspecting containers
+/// Probes the Docker socket and TCP port 2375 of THIS computer, and evaluates the containers the
+/// caller passes in. It does not connect to a remote host by itself.
 pub fn run_docker_security_probe(
     remote_socket_info: Option<(String, u32)>, // e.g. from remote SSH command or local
     container_json_list: Option<Vec<serde_json::Value>>,
@@ -74,6 +79,7 @@ pub fn run_docker_security_probe(
     let mut findings = Vec::new();
     let mut score: i32 = 100;
     let mut containers = Vec::new();
+    let containers_checked = container_json_list.is_some();
 
     let (socket_path, socket_perms) = if let Some((path, mode)) = remote_socket_info {
         (path, Some(format!("{:o}", mode & 0o777)))
@@ -243,7 +249,8 @@ pub fn run_docker_security_probe(
         }
     }
 
-    let final_score = score.clamp(0, 100) as u32;
+    let security_score = (docker_socket_found || tcp_unauth || containers_checked)
+        .then(|| score.clamp(0, 100) as u32);
 
     DockerProbeReport {
         timestamp: now,
@@ -251,10 +258,11 @@ pub fn run_docker_security_probe(
         docker_socket_path: socket_path,
         socket_permissions: socket_perms,
         tcp_exposed_unauth: tcp_unauth,
+        containers_checked,
         containers_scanned: containers.len(),
         findings,
         containers,
-        security_score: final_score,
+        security_score,
     }
 }
 
@@ -323,6 +331,16 @@ mod tests {
                 .iter()
                 .any(|f| f.title.contains("Dangerous Host Filesystem Mount"))
         );
-        assert!(report.security_score < 50);
+        assert!(report.security_score.unwrap() < 50);
+    }
+
+    #[test]
+    fn no_docker_means_no_score() {
+        let report = run_docker_security_probe(None, None);
+        assert!(!report.containers_checked);
+        assert_eq!(
+            report.security_score.is_some(),
+            report.docker_socket_found || report.tcp_exposed_unauth
+        );
     }
 }

@@ -31,6 +31,7 @@
   import { showToast } from '$lib/stores/uiNotifications.svelte';
   import { t } from '$lib/i18n/index.svelte';
   import { errorText } from '$lib/errors';
+  import { measured } from '$lib/measure';
   import { PageHeader, Button, Input, Badge, Card } from '@cecepazhar/caui';
 import ProGate from '$lib/components/ProGate.svelte';
 
@@ -64,13 +65,12 @@ import ProGate from '$lib/components/ProGate.svelte';
   // Batch 2 Inputs
   let ephKeyName = $state('Deploy Ephemeral Key');
   let ephKeyTtl = $state<number>(7200);
-  let ephTargetHost = $state('prod-bastion.internal');
+  let ephTargetHost = $state('');
   let newGeneratedPubkey = $state<string | null>(null);
 
-  let jumpTargetHost = $state('10.0.50.15');
+  let jumpTargetHost = $state('');
   let jumpTargetPort = $state<number>(22);
-  let jumpTargetUser = $state('root');
-  let jumpBastions = $state<string>('bastion-us-east.corp.internal:22, dmz-proxy.corp.internal:2222');
+  let jumpBastions = $state<string>('');
 
   // TLS Inputs
   let tlsHost = $state('cloudflare.com');
@@ -92,6 +92,14 @@ import ProGate from '$lib/components/ProGate.svelte';
     }
   });
 
+  function scoreText(score: number | null): string {
+    return score === null ? t('common.notMeasured') : `${score}%`;
+  }
+
+  function toastKind(score: number | null, good: number): 'success' | 'error' | 'info' {
+    return score === null ? 'info' : score > good ? 'success' : 'error';
+  }
+
   async function startSecurityAudit() {
     if (!selectedHostId) {
       showToast(t('security.selectHostFirst'), 'error');
@@ -102,7 +110,7 @@ import ProGate from '$lib/components/ProGate.svelte';
     try {
       const res = await runNetworkSecurityAudit(selectedHostId);
       securityReport = res;
-      showToast(t('security.auditCompleted', { score: res.summaryScore }), res.summaryScore > 70 ? 'success' : 'error');
+      showToast(t('security.auditCompleted', { score: scoreText(res.summaryScore) }), toastKind(res.summaryScore, 70));
     } catch (e) {
       showToast(t('security.auditFailed', { error: errorText(e) }), 'error');
     } finally {
@@ -115,7 +123,7 @@ import ProGate from '$lib/components/ProGate.svelte';
     isRunningWatchdog = true;
     try {
       watchdogResult = await runThreatWatchdog(selectedHostId);
-      showToast(t('security.watchdogCompleted', { status: watchdogResult.threatLevel }), watchdogResult.threatLevel === 'CLEAN' ? 'success' : 'error');
+      showToast(t('security.watchdogCompleted', { status: watchdogResult.threatLevel }), watchdogResult.threatLevel === 'CLEAN' ? 'success' : watchdogResult.threatLevel === 'PARTIAL' ? 'info' : 'error');
     } catch (e) {
       showToast(t('security.watchdogFailed', { error: errorText(e) }), 'error');
     } finally {
@@ -140,7 +148,7 @@ import ProGate from '$lib/components/ProGate.svelte';
     isRunningLaptop = true;
     try {
       laptopReport = await scanLaptopPosture();
-      showToast(t('security.laptopScanCompleted', { score: laptopReport.overallScore }), laptopReport.overallScore > 75 ? 'success' : 'error');
+      showToast(t('security.laptopScanCompleted', { score: scoreText(laptopReport.overallScore) }), toastKind(laptopReport.overallScore, 75));
     } catch (e) {
       showToast(t('security.laptopScanFailed', { error: errorText(e) }), 'error');
     } finally {
@@ -153,6 +161,11 @@ import ProGate from '$lib/components/ProGate.svelte';
     try {
       const records = await createIntegrityBaseline('local');
       baselineRecords = records;
+      tripwireReport = null;
+      if (records.length === 0) {
+        showToast(t('security.baselineEmpty'), 'error');
+        return;
+      }
       showToast(t('security.baselineCreated', { count: records.length }), 'success');
     } catch (e) {
       showToast(t('security.baselineFailed', { error: errorText(e) }), 'error');
@@ -220,41 +233,48 @@ import ProGate from '$lib/components/ProGate.svelte';
 
   async function handleProbeJumpChain() {
     isProbingJumpChain = true;
+    jumpProbeResult = null;
     try {
       const hops = jumpBastions
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean)
         .map((entry, idx) => {
-          const parts = entry.split(':');
+          const at = entry.lastIndexOf('@');
+          const parts = entry.slice(at + 1).split(':');
           const host = parts[0];
           const port = parts[1] ? parseInt(parts[1], 10) : 22;
+          if (!host || !(port >= 1 && port <= 65535)) {
+            throw new Error(t('security.jumpHopInvalid', { hop: entry }));
+          }
           return {
             id: `hop-${idx + 1}`,
             name: `Bastion Step ${idx + 1}`,
             host,
             port,
-            username: 'jumpuser',
+            username: at > 0 ? entry.slice(0, at) : '',
             authType: 'key'
           };
         });
 
+      const target = jumpTargetHost.trim();
+      const targetAt = target.lastIndexOf('@');
       const config: JumpChainConfig = {
         id: 'chain-1',
-        name: 'Production Jump Chain',
-        targetHost: jumpTargetHost,
+        name: 'Jump Chain',
+        targetHost: target.slice(targetAt + 1),
         targetPort: Number(jumpTargetPort),
-        targetUsername: jumpTargetUser,
+        targetUsername: targetAt > 0 ? target.slice(0, targetAt) : '',
         hops,
         createdAt: new Date().toISOString()
       };
 
       jumpProbeResult = await probeJumpChain(config);
       showToast(
-        jumpProbeResult.isFullyTraversable
-          ? t('security.jumpChainVerified')
-          : t('security.jumpChainUnreachable'),
-        jumpProbeResult.isFullyTraversable ? 'success' : 'error'
+        jumpProbeResult.firstHopReachable
+          ? t('security.jumpFirstHopOk')
+          : t('security.jumpFirstHopFailed'),
+        jumpProbeResult.firstHopReachable ? 'success' : 'error'
       );
     } catch (e) {
       showToast(t('security.jumpChainFailed', { error: errorText(e) }), 'error');
@@ -267,7 +287,7 @@ import ProGate from '$lib/components/ProGate.svelte';
     isRunningDockerProbe = true;
     try {
       dockerReport = await runDockerProbe();
-      showToast(t('security.dockerProbeCompleted', { score: dockerReport.securityScore }), dockerReport.securityScore > 75 ? 'success' : 'error');
+      showToast(t('security.dockerProbeCompleted', { score: scoreText(dockerReport.securityScore) }), toastKind(dockerReport.securityScore, 75));
     } catch (e) {
       showToast(t('security.dockerProbeFailed', { error: errorText(e) }), 'error');
     } finally {
@@ -280,18 +300,19 @@ import ProGate from '$lib/components/ProGate.svelte';
     isSavingIncident = true;
     try {
       const hostLabel = getHostLabel(securityReport.hostId);
-      const title = `Security Incident & Audit Report - Host ${hostLabel} (Score: ${securityReport.summaryScore}%)`;
+      const title = `Security Incident & Audit Report - Host ${hostLabel} (Score: ${scoreText(securityReport.summaryScore)})`;
       const desc = `Automatic CATerm Security Suite Audit Report.
-Security Score: ${securityReport.summaryScore}%
+Security Score: ${scoreText(securityReport.summaryScore)}
+Not Checked: ${securityReport.unchecked.join(', ') || '-'}
 Inbound Wildcard Findings: ${securityReport.inboundPorts.filter((p) => p.riskLevel === 'CRITICAL' || p.riskLevel === 'HIGH').length} ports
 Egress Leaks: ${securityReport.egressResults.filter((e) => e.status === 'OPEN_LEAK').length} ports
-SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.status !== 'PASS').length} checks`;
+SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.status === 'FAIL' || h.status === 'WARN').length} checks`;
 
       await saveInvestigation({
         title,
         evidence: desc,
         host_id: securityReport.hostId === 'local' ? '' : securityReport.hostId,
-        status: securityReport.summaryScore < 70 ? 'OPEN' : 'CLOSED',
+        status: securityReport.summaryScore === null || securityReport.summaryScore < 70 ? 'OPEN' : 'CLOSED',
         notes: JSON.stringify(
           {
             security: securityReport,
@@ -464,18 +485,22 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
       {#if securityReport}
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card variant="secondary" size="sm" title={t('security.securityScore')}>
-            <span class="text-3xl font-black text-neutral-900 dark:text-white">{securityReport.summaryScore}%</span>
+            <span class="text-3xl font-black text-neutral-900 dark:text-white">{scoreText(securityReport.summaryScore)}</span>
           </Card>
           <Card variant="secondary" size="sm" title={t('security.egressLeaks')}>
             <span class="text-2xl font-bold {securityReport.egressResults.filter((e) => e.status === 'OPEN_LEAK').length > 0 ? 'text-rose-500' : 'text-emerald-500'}">{securityReport.egressResults.filter((e) => e.status === 'OPEN_LEAK').length} {t('security.ports')}</span>
           </Card>
           <Card variant="secondary" size="sm" title={t('security.inboundWildcard')}>
-            <span class="text-2xl font-bold {securityReport.inboundPorts.filter((p) => p.isWildcard && (p.riskLevel === 'CRITICAL' || p.riskLevel === 'HIGH')).length > 0 ? 'text-amber-500' : 'text-emerald-500'}">{securityReport.inboundPorts.filter((p) => p.isWildcard && (p.riskLevel === 'CRITICAL' || p.riskLevel === 'HIGH')).length} {t('security.ports')}</span>
+            <span class="text-2xl font-bold {!securityReport.inboundChecked ? 'text-neutral-400' : securityReport.inboundPorts.filter((p) => p.isWildcard && (p.riskLevel === 'CRITICAL' || p.riskLevel === 'HIGH')).length > 0 ? 'text-amber-500' : 'text-emerald-500'}">{securityReport.inboundChecked ? `${securityReport.inboundPorts.filter((p) => p.isWildcard && (p.riskLevel === 'CRITICAL' || p.riskLevel === 'HIGH')).length} ${t('security.ports')}` : t('common.notMeasured')}</span>
           </Card>
           <Card variant="secondary" size="sm" title={t('security.latencyPing')}>
-            <span class="text-2xl font-bold text-neutral-900 dark:text-white">{securityReport.latencyProbe.avgLatencyMs.toFixed(1)} ms</span>
+            <span class="text-2xl font-bold text-neutral-900 dark:text-white">{measured(securityReport.latencyProbe.avgLatencyMs, 'ms')}</span>
           </Card>
         </div>
+
+        {#if securityReport.unchecked.length > 0}
+          <p class="text-xs text-amber-600 dark:text-amber-400">{t('security.uncheckedItems', { items: securityReport.unchecked.join(', ') })}</p>
+        {/if}
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Card title={`Inbound Exposure (${securityReport.inboundPorts.length})`} variant="primary" size="md">
@@ -500,9 +525,9 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
                 <div class="p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-800/50 flex items-center justify-between border border-neutral-100 dark:border-neutral-800/80">
                   <div>
                     <span class="font-bold text-neutral-900 dark:text-white">{e.port} ({e.serviceLabel})</span>
-                    <span class="text-neutral-400 text-[11px] block">{e.target}</span>
+                    <span class="text-neutral-400 text-[11px] block">{e.target ? `${e.target}: ` : ''}{e.notes}</span>
                   </div>
-                  <Badge variant={e.status === 'OPEN_LEAK' ? 'danger' : 'success'} size="xs">
+                  <Badge variant={e.status === 'OPEN_LEAK' ? 'danger' : e.status === 'SKIPPED' ? 'neutral' : 'success'} size="xs">
                     {e.status}
                   </Badge>
                 </div>
@@ -533,7 +558,7 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
                   <span class="font-bold text-neutral-900 dark:text-white">{h.name}</span>
                   <p class="text-neutral-500 text-[11px]">{h.details}</p>
                 </div>
-                <Badge variant={h.status === 'PASS' ? 'success' : h.status === 'FAIL' ? 'danger' : 'warning'} size="xs">
+                <Badge variant={h.status === 'PASS' ? 'success' : h.status === 'FAIL' ? 'danger' : h.status === 'UNKNOWN' ? 'neutral' : 'warning'} size="xs">
                   {h.status}
                 </Badge>
               </div>
@@ -578,11 +603,11 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
 
         <ProGate title="Reverse Shell Threat Watchdog Pro" description={t('security.watchdogProDesc')}>
           {#if watchdogResult}
-            <div class="p-4 rounded-xl border {watchdogResult.threatLevel === 'CLEAN' ? 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 text-neutral-900 dark:text-white' : 'border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-300'}">
+            <div class="p-4 rounded-xl border {watchdogResult.threatLevel !== 'COMPROMISED' ? 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 text-neutral-900 dark:text-white' : 'border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-300'}">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
                   <span class="font-bold text-xs uppercase tracking-wider">Status Threat Watchdog:</span>
-                  <Badge variant={watchdogResult.threatLevel === 'CLEAN' ? 'success' : 'danger'} size="sm">{watchdogResult.threatLevel}</Badge>
+                  <Badge variant={watchdogResult.threatLevel === 'CLEAN' ? 'success' : watchdogResult.threatLevel === 'PARTIAL' ? 'warning' : 'danger'} size="sm">{watchdogResult.threatLevel}</Badge>
                 </div>
                 <span class="text-[11px] opacity-80">{new Date(watchdogResult.timestamp).toLocaleTimeString()}</span>
               </div>
@@ -637,8 +662,23 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
               <span class="text-neutral-500">{t('security.tlsDaysRemaining')}</span>
               <strong>{tlsResult.daysRemaining} {t('security.days')}</strong>
             </div>
+            <div class="flex justify-between gap-3">
+              <span class="text-neutral-500 shrink-0">{t('security.tlsSubject')}</span>
+              <span class="text-right break-all">{tlsResult.subject}</span>
+            </div>
+            <div class="flex justify-between gap-3">
+              <span class="text-neutral-500 shrink-0">{t('security.tlsIssuer')}</span>
+              <span class="text-right break-all">{tlsResult.issuer}{tlsResult.isSelfSigned ? ` (${t('security.tlsSelfSigned')})` : ''}</span>
+            </div>
+            <div class="flex justify-between gap-3">
+              <span class="text-neutral-500 shrink-0">{t('security.tlsValidity')}</span>
+              <span class="text-right">{tlsResult.validFrom.slice(0, 10)} – {tlsResult.validTo.slice(0, 10)}</span>
+            </div>
+            {#if tlsResult.trustError}
+              <p class="text-rose-500 break-words">{t('security.tlsNotTrusted', { error: tlsResult.trustError })}</p>
+            {/if}
             <div class="pt-2 border-t border-neutral-200 dark:border-neutral-700 text-[11px] text-neutral-400">
-              Cipher Suite: {tlsResult.cipherSuite}
+              {tlsResult.protocol}, {tlsResult.cipherSuite}
             </div>
           </div>
         {/if}
@@ -675,19 +715,19 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
             <div class="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40">
               <span class="text-xs font-semibold text-neutral-500 uppercase">{t('security.postureScore')}</span>
               <div class="text-3xl font-black mt-1 text-neutral-900 dark:text-white">
-                {laptopReport.overallScore}%
+                {scoreText(laptopReport.overallScore)}
               </div>
             </div>
             <div class="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40">
               <span class="text-xs font-semibold text-neutral-500 uppercase">{t('security.sshKeysScanned')}</span>
               <div class="text-2xl font-bold mt-1 text-neutral-900 dark:text-white">
-                {laptopReport.scannedSshKeys}
+                {measured(laptopReport.scannedSshKeys)}
               </div>
             </div>
             <div class="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40">
               <span class="text-xs font-semibold text-neutral-500 uppercase">{t('security.envFilesChecked')}</span>
               <div class="text-2xl font-bold mt-1 text-neutral-900 dark:text-white">
-                {laptopReport.scannedEnvFiles}
+                {measured(laptopReport.scannedEnvFiles)}
               </div>
             </div>
             <div class="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40">
@@ -698,12 +738,16 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
             </div>
           </div>
 
+          {#if !laptopReport.permissionsChecked}
+            <p class="pt-4 text-xs text-amber-600 dark:text-amber-400">{t('security.laptopPermissionsNotChecked')}</p>
+          {/if}
+
           <div class="space-y-3 pt-4">
             <h5 class="text-xs font-bold uppercase tracking-wider text-neutral-400">{t('security.auditFindings')} ({laptopReport.findings.length})</h5>
             {#if laptopReport.findings.length === 0}
               <div class="p-4 rounded-xl bg-neutral-100 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 text-xs flex items-center gap-2">
                 <svg class="w-4 h-4 shrink-0 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>{t('security.laptopPostureGood')}</span>
+                <span>{laptopReport.permissionsChecked ? t('security.laptopPostureGood') : t('security.laptopPortsGood')}</span>
               </div>
             {:else}
               <div class="space-y-2">
@@ -824,7 +868,7 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
                     <div>
                       <span class="text-neutral-500">Current Hash:</span>
                       <div class="truncate {item.currentHash === item.baselineHash ? 'text-emerald-400' : 'text-rose-400'}">
-                        {item.currentHash || 'N/A (Missing)'}
+                        {item.currentHash || t('security.fileUnreadable')}
                       </div>
                     </div>
                   </div>
@@ -950,7 +994,7 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
                       class="h-7 text-xs"
                       onclick={() => handleRevokeEphemeralKey(key.id)}
                     >
-                      Revoke Now
+                      {t('security.markRevoked')}
                     </Button>
                   {/if}
                 </div>
@@ -983,7 +1027,7 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
             <Input
               id="jump-bastions"
               bind:value={jumpBastions}
-              placeholder="bastion1.corp:22, dmz-proxy.corp:2222"
+              placeholder="ops@bastion1.corp:22, dmz-proxy.corp:2222"
               class="font-mono"
               size="md"
             />
@@ -995,7 +1039,7 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
                 <Input
                   id="jump-target-host"
                   bind:value={jumpTargetHost}
-                  placeholder="10.0.50.15"
+                  placeholder="root@10.0.50.15"
                   class="font-mono"
                   size="md"
                 />
@@ -1014,7 +1058,7 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
           <Button
             variant="primary"
             onclick={handleProbeJumpChain}
-            disabled={isProbingJumpChain}
+            disabled={isProbingJumpChain || !jumpBastions.trim() || !jumpTargetHost.trim()}
             loading={isProbingJumpChain}
             class="h-9 px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs"
           >
@@ -1027,10 +1071,11 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
           <div class="p-4 mt-4 rounded-xl bg-neutral-50 dark:bg-neutral-850 border border-neutral-200 dark:border-neutral-800 space-y-3 font-mono text-xs">
             <div class="flex items-center justify-between">
               <span class="font-bold text-neutral-400">OpenSSH ProxyJump Directive:</span>
-              <Badge variant={jumpProbeResult.isFullyTraversable ? 'success' : 'danger'} size="xs">
-                {jumpProbeResult.isFullyTraversable ? 'ALL HOPS REACHABLE' : 'CHAIN DISRUPTED'}
+              <Badge variant={jumpProbeResult.firstHopReachable ? 'success' : 'danger'} size="xs">
+                {jumpProbeResult.firstHopReachable ? t('security.jumpFirstHopOk') : t('security.jumpFirstHopFailed')}
               </Badge>
             </div>
+            <p class="font-sans text-neutral-500">{t('security.jumpProbeScope')}</p>
             <pre class="p-2.5 rounded bg-neutral-900 text-neutral-200 font-mono text-xs overflow-x-auto border border-neutral-800">{jumpProbeResult.sshProxyCommand}</pre>
 
             <div class="space-y-2 pt-2">
@@ -1040,13 +1085,14 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
                   <div class="flex items-center gap-2">
                     <span class="text-neutral-500">#{hop.hopIndex + 1}</span>
                     <span class="font-bold text-white">{hop.host}:{hop.port}</span>
+                    {#if hop.error}<span class="text-[11px] text-neutral-400">{hop.error}</span>{/if}
                   </div>
                   <div class="flex items-center gap-3">
-                    {#if hop.latencyMs}
+                    {#if hop.latencyMs !== null}
                       <span class="text-neutral-400 text-[11px]">{hop.latencyMs}ms</span>
                     {/if}
-                    <Badge variant={hop.reachable ? 'success' : 'danger'} size="xs">
-                      {hop.reachable ? 'OK' : 'UNREACHABLE'}
+                    <Badge variant={hop.reachable ? 'success' : hop.reachable === null ? 'neutral' : 'danger'} size="xs">
+                      {hop.reachable ? 'OK' : hop.reachable === null ? t('security.jumpHopUnknown') : 'UNREACHABLE'}
                     </Badge>
                   </div>
                 </div>
@@ -1061,7 +1107,7 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
   <!-- TAB 9: DOCKER DAEMON PROBE -->
   {#if activeTab === 'docker'}
     <div class="space-y-6">
-      <ProGate title="Docker Daemon Security Probe Pro" description="Pemeriksaan celah keamanan soket Docker daemon remote dan audit privilege container memerlukan lisensi CATerm Pro.">
+      <ProGate title="Docker Daemon Security Probe Pro" description="Pemeriksaan soket Docker dan port 2375 di komputer ini memerlukan lisensi CATerm Pro.">
         <Card variant="primary" size="md">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -1088,13 +1134,13 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
             <div class="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40">
               <span class="text-xs font-semibold text-neutral-400 uppercase">{t('security.dockerScore')}</span>
               <div class="text-3xl font-black mt-2 text-neutral-900 dark:text-white">
-                {dockerReport.securityScore}%
+                {scoreText(dockerReport.securityScore)}
               </div>
             </div>
             <div class="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40">
               <span class="text-xs font-semibold text-neutral-400 uppercase">{t('security.socketStatus')}</span>
               <div class="text-sm font-bold mt-2 font-mono text-neutral-900 dark:text-neutral-200">
-                {dockerReport.dockerSocketPath} ({dockerReport.socketPermissions || 'N/A'})
+                {dockerReport.dockerSocketFound ? `${dockerReport.dockerSocketPath} (${measured(dockerReport.socketPermissions)})` : t('security.dockerSocketMissing')}
               </div>
             </div>
             <div class="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40">
@@ -1110,7 +1156,7 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
             {#if dockerReport.findings.length === 0}
               <div class="p-4 rounded-xl bg-neutral-100 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 text-xs flex items-center gap-2">
                 <svg class="w-4 h-4 shrink-0 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>{t('security.dockerSafe')}</span>
+                <span>{dockerReport.securityScore === null ? t('security.dockerNotFound') : t('security.dockerSafe')}</span>
               </div>
             {:else}
               <div class="space-y-2">

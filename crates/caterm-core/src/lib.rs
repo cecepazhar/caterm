@@ -49,6 +49,7 @@ pub mod ssh;
 pub mod store;
 pub mod sync;
 pub mod teams;
+pub mod tls_audit;
 pub mod totp;
 pub mod totp_store;
 pub mod tunnels;

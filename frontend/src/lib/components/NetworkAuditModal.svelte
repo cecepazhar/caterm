@@ -25,6 +25,7 @@
   import { saveInvestigation } from '$lib/api/investigations';
   import { showToast } from '$lib/stores/uiNotifications.svelte';
   import { errorText } from '$lib/errors';
+  import { measured } from '$lib/measure';
   import { t } from '$lib/i18n/index.svelte';
   import ProGate from '$lib/components/ProGate.svelte';
 
@@ -86,7 +87,7 @@
     try {
       const res = await runNetworkSecurityAudit(selectedHostId);
       securityReport = res;
-      showToast(t('audit.securityDone', { score: res.summaryScore }), res.summaryScore > 70 ? 'success' : 'error');
+      showToast(t('audit.securityDone', { score: scoreText(res) }), res.summaryScore === null ? 'info' : res.summaryScore > 70 ? 'success' : 'error');
     } catch (e) {
       showToast(t('audit.securityFailed', { error: errorText(e) }), 'error');
     } finally {
@@ -99,7 +100,7 @@
     isRunningSpeed = true;
     try {
       speedResult = await runNetworkSpeedTest(selectedHostId);
-      showToast(t('audit.speedDone', { down: speedResult.downloadMbps, up: speedResult.uploadMbps }), 'success');
+      showToast(t('audit.speedDone', { down: measured(speedResult.downloadMbps, 'Mbps'), up: measured(speedResult.uploadMbps, 'Mbps') }), 'success');
     } catch (e) {
       showToast(t('audit.speedFailed', { error: errorText(e) }), 'error');
     } finally {
@@ -112,7 +113,7 @@
     isRunningQos = true;
     try {
       qosResult = await runQosAudit(selectedHostId);
-      showToast(t('audit.qosDone', { grade: qosResult.bufferbloatGrade }), 'success');
+      showToast(t('audit.qosDone', { grade: measured(qosResult.bufferbloatGrade) }), 'success');
     } catch (e) {
       showToast(t('audit.qosFailed', { error: errorText(e) }), 'error');
     } finally {
@@ -125,7 +126,7 @@
     isRunningBench = true;
     try {
       benchResult = await runServerBenchmark(selectedHostId);
-      showToast(t('audit.benchDone', { ram: benchResult.ramBandwidthMbps }), 'success');
+      showToast(t('audit.benchDone', { ram: measured(benchResult.ramBandwidthMbps, 'MB/s') }), 'success');
     } catch (e) {
       showToast(t('audit.benchFailed', { error: errorText(e) }), 'error');
     } finally {
@@ -140,7 +141,7 @@
       watchdogResult = await runThreatWatchdog(selectedHostId);
       showToast(
         t('audit.watchdogDone', { status: watchdogResult.threatLevel }),
-        watchdogResult.threatLevel === 'CLEAN' ? 'success' : 'error'
+        watchdogResult.threatLevel === 'CLEAN' ? 'success' : watchdogResult.threatLevel === 'PARTIAL' ? 'info' : 'error'
       );
     } catch (e) {
       showToast(t('audit.watchdogFailed', { error: errorText(e) }), 'error');
@@ -200,7 +201,7 @@
     isRunningTls = true;
     try {
       tlsResult = await runTlsAudit(tlsHost, tlsPort);
-      showToast(t('audit.tlsDone', { status: tlsResult.status, days: tlsResult.daysRemaining }), 'success');
+      showToast(t('audit.tlsDone', { status: tlsResult.status, days: tlsResult.daysRemaining }), tlsResult.status === 'HEALTHY' ? 'success' : 'error');
     } catch (e) {
       showToast(t('audit.tlsFailed', { error: errorText(e) }), 'error');
     } finally {
@@ -212,17 +213,18 @@
     if (!securityReport) return;
     isSavingIncident = true;
     try {
-      const title = `DevOps Security & Lab Report - Host ${getHostLabel(securityReport.hostId)} (Skor: ${securityReport.summaryScore}%)`;
+      const title = `DevOps Security & Lab Report - Host ${getHostLabel(securityReport.hostId)} (Skor: ${scoreText(securityReport)})`;
       const notes = `Otomatis diekspor dari DevOps Diagnostics & Security Lab Suite.
-Skor Keamanan: ${securityReport.summaryScore}%
+Skor Keamanan: ${scoreText(securityReport)}
+Tidak diperiksa: ${securityReport.unchecked.join(', ') || '-'}
 Temuan Inbound Wildcard: ${securityReport.inboundPorts.filter((p) => p.riskLevel === 'CRITICAL' || p.riskLevel === 'HIGH').length} port
 Temuan Egress Leak: ${securityReport.egressResults.filter((e) => e.status === 'OPEN_LEAK').length} port
-SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.status !== 'PASS').length} check`;
+SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.status === 'FAIL' || h.status === 'WARN').length} check`;
 
       await saveInvestigation({
         title,
         host_id: securityReport.hostId,
-        status: securityReport.summaryScore < 70 ? 'OPEN' : 'CLOSED',
+        status: securityReport.summaryScore === null || securityReport.summaryScore < 70 ? 'OPEN' : 'CLOSED',
         notes,
         evidence: JSON.stringify(
           {
@@ -242,6 +244,10 @@ SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.sta
     } finally {
       isSavingIncident = false;
     }
+  }
+
+  function scoreText(report: AuditReport): string {
+    return report.summaryScore === null ? t('common.notMeasured') : `${report.summaryScore}%`;
   }
 
   function getHostLabel(id: string): string {
@@ -373,7 +379,7 @@ SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.sta
 
           <!-- Watchdog Threat Alert if active -->
           {#if watchdogResult}
-            <div class="p-4 rounded-xl border {watchdogResult.threatLevel === 'CLEAN' ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300' : 'border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-300'}">
+            <div class="p-4 rounded-xl border {watchdogResult.threatLevel === 'CLEAN' ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300' : watchdogResult.threatLevel === 'PARTIAL' ? 'border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300' : 'border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-300'}">
               <div class="flex items-center justify-between">
                 <span class="font-bold text-xs uppercase tracking-wider">Status Threat Watchdog: {watchdogResult.threatLevel}</span>
                 <span class="text-[11px] opacity-80">{new Date(watchdogResult.timestamp).toLocaleTimeString()}</span>
@@ -397,8 +403,8 @@ SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.sta
               <div class="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900">
                 <span class="text-xs font-semibold text-neutral-500 uppercase">Skor Keamanan</span>
                 <div class="flex items-baseline gap-2 mt-2">
-                  <span class="text-3xl font-black {securityReport.summaryScore >= 80 ? 'text-emerald-500' : securityReport.summaryScore >= 60 ? 'text-amber-500' : 'text-rose-500'}">
-                    {securityReport.summaryScore}%
+                  <span class="text-3xl font-black {securityReport.summaryScore === null ? 'text-neutral-400' : securityReport.summaryScore >= 80 ? 'text-emerald-500' : securityReport.summaryScore >= 60 ? 'text-amber-500' : 'text-rose-500'}">
+                    {scoreText(securityReport)}
                   </span>
                 </div>
               </div>
@@ -410,17 +416,21 @@ SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.sta
               </div>
               <div class="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900">
                 <span class="text-xs font-semibold text-neutral-500 uppercase">Inbound Wildcard (0.0.0.0)</span>
-                <div class="text-2xl font-bold mt-2 {securityReport.inboundPorts.filter((p) => p.isWildcard && (p.riskLevel === 'CRITICAL' || p.riskLevel === 'HIGH')).length > 0 ? 'text-amber-500' : 'text-emerald-500'}">
-                  {securityReport.inboundPorts.filter((p) => p.isWildcard && (p.riskLevel === 'CRITICAL' || p.riskLevel === 'HIGH')).length} port
+                <div class="text-2xl font-bold mt-2 {!securityReport.inboundChecked ? 'text-neutral-400' : securityReport.inboundPorts.filter((p) => p.isWildcard && (p.riskLevel === 'CRITICAL' || p.riskLevel === 'HIGH')).length > 0 ? 'text-amber-500' : 'text-emerald-500'}">
+                  {securityReport.inboundChecked ? `${securityReport.inboundPorts.filter((p) => p.isWildcard && (p.riskLevel === 'CRITICAL' || p.riskLevel === 'HIGH')).length} port` : t('common.notMeasured')}
                 </div>
               </div>
               <div class="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900">
                 <span class="text-xs font-semibold text-neutral-500 uppercase">Latency Ping</span>
                 <div class="text-2xl font-bold text-sky-500 mt-2">
-                  {securityReport.latencyProbe.avgLatencyMs.toFixed(1)} ms
+                  {measured(securityReport.latencyProbe.avgLatencyMs, 'ms')}
                 </div>
               </div>
             </div>
+
+            {#if securityReport.unchecked.length > 0}
+              <p class="text-xs text-amber-600 dark:text-amber-400">{t('security.uncheckedItems', { items: securityReport.unchecked.join(', ') })}</p>
+            {/if}
 
             <!-- Inbound and Egress Tables -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -448,9 +458,9 @@ SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.sta
                     <div class="p-2 rounded bg-neutral-50 dark:bg-neutral-800/50 flex items-center justify-between">
                       <div>
                         <span class="font-bold text-neutral-900 dark:text-white">{e.port} ({e.serviceLabel})</span>
-                        <span class="text-neutral-400 text-[11px] block">{e.target}</span>
+                        <span class="text-neutral-400 text-[11px] block">{e.target ? `${e.target}: ` : ''}{e.notes}</span>
                       </div>
-                      <span class="text-[11px] px-2 py-0.5 rounded font-bold {e.status === 'OPEN_LEAK' ? 'bg-rose-500/20 text-rose-500' : 'bg-emerald-500/20 text-emerald-500'}">
+                      <span class="text-[11px] px-2 py-0.5 rounded font-bold {e.status === 'OPEN_LEAK' ? 'bg-rose-500/20 text-rose-500' : e.status === 'SKIPPED' ? 'bg-neutral-200 dark:bg-neutral-700 text-neutral-500' : 'bg-emerald-500/20 text-emerald-500'}">
                         {e.status}
                       </span>
                     </div>
@@ -506,18 +516,18 @@ SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.sta
                 <div class="grid grid-cols-2 gap-4 text-center">
                   <div class="p-4 rounded-lg bg-sky-500/10 border border-sky-500/20">
                     <span class="text-xs text-sky-600 dark:text-sky-400 font-medium">Download</span>
-                    <div class="text-3xl font-black text-sky-600 dark:text-sky-300 mt-1">{speedResult.downloadMbps}</div>
+                    <div class="text-2xl font-black text-sky-600 dark:text-sky-300 mt-1">{measured(speedResult.downloadMbps)}</div>
                     <span class="text-[11px] text-neutral-400">Mbps</span>
                   </div>
                   <div class="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
                     <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Upload</span>
-                    <div class="text-3xl font-black text-emerald-600 dark:text-emerald-300 mt-1">{speedResult.uploadMbps}</div>
+                    <div class="text-2xl font-black text-emerald-600 dark:text-emerald-300 mt-1">{measured(speedResult.uploadMbps)}</div>
                     <span class="text-[11px] text-neutral-400">Mbps</span>
                   </div>
                 </div>
                 <div class="flex justify-between text-xs text-neutral-500 pt-2 border-t border-neutral-100 dark:border-neutral-800">
-                  <span>Ping: <strong class="text-neutral-900 dark:text-white font-mono">{speedResult.pingMs} ms</strong></span>
-                  <span>Jitter: <strong class="text-neutral-900 dark:text-white font-mono">{speedResult.jitterMs} ms</strong></span>
+                  <span>Ping: <strong class="text-neutral-900 dark:text-white font-mono">{measured(speedResult.pingMs, 'ms')}</strong></span>
+                  <span>Jitter: <strong class="text-neutral-900 dark:text-white font-mono">{measured(speedResult.jitterMs, 'ms')}</strong></span>
                   <span>Target: <strong class="text-neutral-900 dark:text-white">{speedResult.serverTarget}</strong></span>
                 </div>
               {:else}
@@ -530,11 +540,11 @@ SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.sta
               <span class="text-xs font-bold text-neutral-500 uppercase tracking-wider">Bufferbloat & QoS Grading</span>
               {#if qosResult}
                 <div class="flex items-center gap-4">
-                  <div class="w-20 h-20 rounded-2xl flex items-center justify-center text-4xl font-black {qosResult.bufferbloatGrade === 'A+' || qosResult.bufferbloatGrade === 'A' ? 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/30' : qosResult.bufferbloatGrade === 'B' || qosResult.bufferbloatGrade === 'C' ? 'bg-amber-500/20 text-amber-500 border border-amber-500/30' : 'bg-rose-500/20 text-rose-500 border border-rose-500/30'}">
-                    {qosResult.bufferbloatGrade}
+                  <div class="w-20 h-20 rounded-2xl flex items-center justify-center text-4xl font-black {qosResult.bufferbloatGrade === null ? 'bg-neutral-200 dark:bg-neutral-800 text-neutral-500' : qosResult.bufferbloatGrade === 'A+' || qosResult.bufferbloatGrade === 'A' ? 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/30' : qosResult.bufferbloatGrade === 'B' || qosResult.bufferbloatGrade === 'C' ? 'bg-amber-500/20 text-amber-500 border border-amber-500/30' : 'bg-rose-500/20 text-rose-500 border border-rose-500/30'}">
+                    {qosResult.bufferbloatGrade ?? '–'}
                   </div>
                   <div class="space-y-1">
-                    <span class="text-xs font-semibold text-neutral-900 dark:text-white">Delta Lonjakan Latensi: +{qosResult.deltaLoadMs} ms</span>
+                    <span class="text-xs font-semibold text-neutral-900 dark:text-white">Delta Lonjakan Latensi: {qosResult.deltaLoadMs === null ? t('common.notMeasured') : `+${qosResult.deltaLoadMs} ms`}</span>
                     <p class="text-xs text-neutral-500">{qosResult.recommendation}</p>
                   </div>
                 </div>
@@ -545,11 +555,11 @@ SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.sta
                   </div>
                   <div class="p-2 rounded bg-neutral-50 dark:bg-neutral-800/50">
                     <span class="text-[11px] text-neutral-400 block font-sans">Under Download</span>
-                    <strong>{qosResult.downloadLoadLatencyMs} ms</strong>
+                    <strong>{measured(qosResult.downloadLoadLatencyMs, 'ms')}</strong>
                   </div>
                   <div class="p-2 rounded bg-neutral-50 dark:bg-neutral-800/50">
                     <span class="text-[11px] text-neutral-400 block font-sans">Under Upload</span>
-                    <strong>{qosResult.uploadLoadLatencyMs} ms</strong>
+                    <strong>{measured(qosResult.uploadLoadLatencyMs, 'ms')}</strong>
                   </div>
                 </div>
               {:else}
@@ -586,15 +596,15 @@ SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.sta
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <!-- CPU Card -->
                 <div class="p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 space-y-3">
-                  <span class="text-xs font-bold text-neutral-500 uppercase">CPU Computing Core ({benchResult.cpuCores} Cores)</span>
+                  <span class="text-xs font-bold text-neutral-500 uppercase">CPU Computing Core ({measured(benchResult.cpuCores)} Cores)</span>
                   <div class="space-y-2 mt-2">
                     <div class="flex justify-between items-center text-xs">
                       <span class="text-neutral-500">Single-Core Score:</span>
-                      <strong class="font-mono text-base text-neutral-900 dark:text-white">{benchResult.cpuSingleScore} pts</strong>
+                      <strong class="font-mono text-base text-neutral-900 dark:text-white">{measured(benchResult.cpuSingleScore, 'pts')}</strong>
                     </div>
                     <div class="flex justify-between items-center text-xs">
                       <span class="text-neutral-500">Multi-Core Score:</span>
-                      <strong class="font-mono text-base text-amber-500">{benchResult.cpuMultiScore} pts</strong>
+                      <strong class="font-mono text-base text-amber-500">{measured(benchResult.cpuMultiScore, 'pts')}</strong>
                     </div>
                   </div>
                 </div>
@@ -603,8 +613,8 @@ SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.sta
                 <div class="p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 space-y-3">
                   <span class="text-xs font-bold text-neutral-500 uppercase">Memory RAM Bandwidth</span>
                   <div class="mt-2 text-center p-3 rounded-lg bg-sky-500/10 border border-sky-500/20">
-                    <div class="text-3xl font-black text-sky-600 dark:text-sky-400 font-mono">{benchResult.ramBandwidthMbps}</div>
-                    <span class="text-[11px] text-neutral-400">MB/s Direct Memory Throughput</span>
+                    <div class="text-2xl font-black text-sky-600 dark:text-sky-400 font-mono">{measured(benchResult.ramBandwidthMbps)}</div>
+                    <span class="text-[11px] text-neutral-400">MB/s ({t('devops.ramCopy')})</span>
                   </div>
                 </div>
 
@@ -613,16 +623,16 @@ SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.sta
                   <span class="text-xs font-bold text-neutral-500 uppercase">Disk Storage Throughput</span>
                   <div class="space-y-1.5 text-xs font-mono">
                     <div class="flex justify-between">
-                      <span class="text-neutral-500">Random 4K IOPS:</span>
-                      <strong>{benchResult.diskWriteIops4k} IOPS</strong>
+                      <span class="text-neutral-500">{t('devops.disk4k')}:</span>
+                      <strong>{measured(benchResult.diskWriteIops4k, 'IOPS')}</strong>
                     </div>
                     <div class="flex justify-between">
                       <span class="text-neutral-500">Sequential 64K:</span>
-                      <strong>{benchResult.diskWriteMbps64k} MB/s</strong>
+                      <strong>{measured(benchResult.diskWriteMbps64k, 'MB/s')}</strong>
                     </div>
                     <div class="flex justify-between">
                       <span class="text-neutral-500">Sequential 1M:</span>
-                      <strong>{benchResult.diskWriteMbps1m} MB/s</strong>
+                      <strong>{measured(benchResult.diskWriteMbps1m, 'MB/s')}</strong>
                     </div>
                   </div>
                 </div>
@@ -636,12 +646,12 @@ SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.sta
 
       <!-- TAB 4: MESH MATRIX & TOOLS LAB -->
       {#if activeMainTab === 'mesh_tools'}
-        <ProGate title="Mesh Latency Matrix & Diagnostics Lab Pro" description="Analisis RTT armada mesh server N x N, safe MTU finder, dan subnet sweeps memerlukan lisensi CATerm Pro.">
+        <ProGate title="Mesh Latency Matrix & Diagnostics Lab Pro" description="Latensi dari satu host ke host lainnya, pencari MTU, dan subnet sweeps memerlukan lisensi CATerm Pro.">
           <div class="space-y-6">
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="text-sm font-bold text-neutral-900 dark:text-white">Mesh Fleet Matrix, Subnet Sweeper & PMTUD</h3>
-                <p class="text-xs text-neutral-500">RTT N x N antar armada server, pemindai CIDR lokal, penentu ukuran MTU aman, dan sertifikat SSL/TLS.</p>
+                <p class="text-xs text-neutral-500">{t('devops.meshDesc')}</p>
               </div>
               <Button
                 variant="primary"
@@ -666,10 +676,10 @@ SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.sta
                       <div class="font-bold text-xs truncate text-neutral-900 dark:text-white">{node.targetLabel}</div>
                       <div class="text-[11px] text-neutral-400 truncate">{node.targetHost}</div>
                       <div class="mt-2 flex items-baseline justify-between">
-                        <span class="font-mono text-sm font-bold {node.reachable ? 'text-emerald-500' : 'text-rose-500'}">
-                          {node.reachable ? `${node.rttMs} ms` : 'UNREACHABLE'}
+                        <span class="font-mono text-sm font-bold {node.reachable ? 'text-emerald-500' : node.packetLossPct === null ? 'text-neutral-400' : 'text-rose-500'}">
+                          {node.reachable ? measured(node.rttMs, 'ms') : node.packetLossPct === null ? t('common.notMeasured') : t('devops.noPingReply')}
                         </span>
-                        <span class="text-[11px] text-neutral-400">{node.packetLossPct}% loss</span>
+                        <span class="text-[11px] text-neutral-400">{node.packetLossPct === null ? '' : `${node.packetLossPct}% loss`}</span>
                       </div>
                     </div>
                   {/each}
@@ -700,12 +710,12 @@ SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.sta
                   </Button>
                 </div>
                 {#if subnetResult}
-                  <div class="text-xs text-neutral-500">Ditemukan <strong>{subnetResult.activeHosts}</strong> host aktif:</div>
+                  <div class="text-xs text-neutral-500">{t('devops.subnetFound', { active: subnetResult.activeHosts, total: subnetResult.totalScanned })}</div>
                   <div class="max-h-36 overflow-y-auto space-y-1 font-mono text-xs">
                     {#each subnetResult.hosts as h}
                       <div class="p-1.5 rounded bg-neutral-50 dark:bg-neutral-800 flex justify-between">
                         <span>{h.ip}</span>
-                        <span class="text-[11px] text-sky-500">Ports: {h.openPorts.join(', ') || 'ICMP'}</span>
+                        <span class="text-[11px] text-sky-500">{h.openPorts === null ? t('devops.portsNotChecked') : h.openPorts.length ? `Ports: ${h.openPorts.join(', ')}` : t('devops.portsClosed')}</span>
                       </div>
                     {/each}
                   </div>
@@ -734,7 +744,7 @@ SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.sta
                 </div>
                 {#if pmtudResult}
                   <div class="p-3 rounded-lg bg-sky-500/10 border border-sky-500/20 text-center">
-                    <span class="text-xs text-neutral-400 block">Optimal Safe MTU</span>
+                    <span class="text-xs text-neutral-400 block">{t('devops.largestMtu')}</span>
                     <div class="text-2xl font-black text-sky-600 dark:text-sky-300 font-mono mt-1">{pmtudResult.optimalMtu}</div>
                   </div>
                   <p class="text-xs text-neutral-500">{pmtudResult.notes}</p>
@@ -771,8 +781,23 @@ SSH Hardening Fail/Warn: ${securityReport.hardeningChecklist.filter((h) => h.sta
                       <span class="text-neutral-500">Sisa Hari:</span>
                       <strong>{tlsResult.daysRemaining} hari</strong>
                     </div>
+                    <div class="flex justify-between gap-3">
+                      <span class="text-neutral-500 shrink-0">{t('security.tlsSubject')}</span>
+                      <span class="text-right break-all">{tlsResult.subject}</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                      <span class="text-neutral-500 shrink-0">{t('security.tlsIssuer')}</span>
+                      <span class="text-right break-all">{tlsResult.issuer}{tlsResult.isSelfSigned ? ` (${t('security.tlsSelfSigned')})` : ''}</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                      <span class="text-neutral-500 shrink-0">{t('security.tlsValidity')}</span>
+                      <span class="text-right">{tlsResult.validFrom.slice(0, 10)} – {tlsResult.validTo.slice(0, 10)}</span>
+                    </div>
+                    {#if tlsResult.trustError}
+                      <p class="text-rose-500 break-words">{t('security.tlsNotTrusted', { error: tlsResult.trustError })}</p>
+                    {/if}
                     <div class="truncate text-[11px] text-neutral-400 pt-1">
-                      Cipher: {tlsResult.cipherSuite}
+                      {tlsResult.protocol}, {tlsResult.cipherSuite}
                     </div>
                   </div>
                 {/if}

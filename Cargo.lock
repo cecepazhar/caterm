@@ -675,12 +675,15 @@ dependencies = [
  "md-5",
  "notify",
  "once_cell",
+ "openssl",
  "parking_lot",
  "percent-encoding",
  "portable-pty",
  "rand",
  "regex",
  "rusqlite",
+ "rustls",
+ "rustls-native-certs",
  "serde",
  "serde_json",
  "sha1",
@@ -693,6 +696,7 @@ dependencies = [
  "ureq",
  "url",
  "uuid",
+ "webpki-roots",
  "zeroize",
 ]
 

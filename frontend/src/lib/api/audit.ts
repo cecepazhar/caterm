@@ -21,12 +21,12 @@ export interface InboundListeningPort {
 
 export interface LatencyProbeResult {
   target: string;
-  packetLossPct: number;
-  avgLatencyMs: number;
-  minLatencyMs: number;
-  maxLatencyMs: number;
+  packetLossPct: number | null;
+  avgLatencyMs: number | null;
+  minLatencyMs: number | null;
+  maxLatencyMs: number | null;
   hops: string[];
-  status: 'EXCELLENT' | 'FAIR' | 'DEGRADED' | string;
+  status: 'EXCELLENT' | 'FAIR' | 'DEGRADED' | 'NOT_MEASURED' | string;
 }
 
 export interface HardeningCheckItem {
@@ -34,7 +34,7 @@ export interface HardeningCheckItem {
   category: 'SSH' | 'FIREWALL' | 'KERNEL' | string;
   currentValue: string;
   recommendedValue: string;
-  status: 'PASS' | 'WARN' | 'FAIL' | string;
+  status: 'PASS' | 'WARN' | 'FAIL' | 'UNKNOWN' | string;
   details: string;
 }
 
@@ -45,7 +45,10 @@ export interface AuditReport {
   inboundPorts: InboundListeningPort[];
   latencyProbe: LatencyProbeResult;
   hardeningChecklist: HardeningCheckItem[];
-  summaryScore: number;
+  inboundChecked: boolean;
+  /** Names of checks that could not be carried out. */
+  unchecked: string[];
+  summaryScore: number | null;
 }
 
 // DevOps Diagnostics & Lab Suite Data Interfaces
@@ -53,13 +56,13 @@ export interface AuditReport {
 export interface ServerBenchmarkResult {
   hostId: string;
   timestamp: number;
-  cpuCores: number;
-  cpuSingleScore: number;
-  cpuMultiScore: number;
-  ramBandwidthMbps: number;
-  diskWriteIops4k: number;
-  diskWriteMbps64k: number;
-  diskWriteMbps1m: number;
+  cpuCores: number | null;
+  cpuSingleScore: number | null;
+  cpuMultiScore: number | null;
+  ramBandwidthMbps: number | null;
+  diskWriteIops4k: number | null;
+  diskWriteMbps64k: number | null;
+  diskWriteMbps1m: number | null;
   details: string;
 }
 
@@ -67,10 +70,10 @@ export interface SpeedTestResult {
   hostId: string;
   timestamp: number;
   serverTarget: string;
-  pingMs: number;
-  jitterMs: number;
-  downloadMbps: number;
-  uploadMbps: number;
+  pingMs: number | null;
+  jitterMs: number | null;
+  downloadMbps: number | null;
+  uploadMbps: number | null;
   status: string;
 }
 
@@ -78,10 +81,10 @@ export interface QosAuditResult {
   hostId: string;
   timestamp: number;
   idleLatencyMs: number;
-  downloadLoadLatencyMs: number;
-  uploadLoadLatencyMs: number;
-  bufferbloatGrade: 'A+' | 'A' | 'B' | 'C' | 'D' | 'F' | string;
-  deltaLoadMs: number;
+  downloadLoadLatencyMs: number | null;
+  uploadLoadLatencyMs: number | null;
+  bufferbloatGrade: 'A+' | 'A' | 'B' | 'C' | 'D' | 'F' | string | null;
+  deltaLoadMs: number | null;
   recommendation: string;
 }
 
@@ -89,8 +92,8 @@ export interface MeshNodePing {
   targetHost: string;
   targetLabel: string;
   reachable: boolean;
-  rttMs: number;
-  packetLossPct: number;
+  rttMs: number | null;
+  packetLossPct: number | null;
 }
 
 export interface MeshLatencyMatrix {
@@ -111,8 +114,8 @@ export interface PmtudResult {
 export interface SubnetDiscoveredHost {
   ip: string;
   isAlive: boolean;
-  openPorts: number[];
-  rttMs: number;
+  openPorts: number[] | null;
+  rttMs: number | null;
 }
 
 export interface SubnetSweepResult {
@@ -138,7 +141,8 @@ export interface ThreatWatchdogResult {
   timestamp: number;
   suspiciousSockets: SuspiciousOutboundSocket[];
   totalAnalyzed: number;
-  threatLevel: 'CLEAN' | 'WARNING' | 'COMPROMISED' | string;
+  unreadableProcesses: number;
+  threatLevel: 'CLEAN' | 'PARTIAL' | 'COMPROMISED' | string;
   summary: string;
 }
 
@@ -150,9 +154,13 @@ export interface TlsAuditResult {
   validFrom: string;
   validTo: string;
   daysRemaining: number;
+  protocol: string;
   cipherSuite: string;
   isExpired: boolean;
-  status: 'HEALTHY' | 'EXPIRING_SOON' | 'EXPIRED' | 'ERROR' | string;
+  isSelfSigned: boolean;
+  trusted: boolean;
+  trustError: string | null;
+  status: 'HEALTHY' | 'EXPIRING_SOON' | 'EXPIRED' | 'NOT_YET_VALID' | 'UNTRUSTED' | string;
 }
 
 // API Invocation Wrappers

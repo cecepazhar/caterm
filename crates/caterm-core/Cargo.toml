@@ -38,6 +38,12 @@ uuid = { version = "1.26.1", features = ["v4"] }
 # Blocking HTTP for the LLM endpoint. Replaces shelling out to `curl`, which put the API key
 # in the process argv where any local user could read it off the process table.
 ureq = { version = "3.1", features = ["json"] }
+# TLS certificate audit. All four are already in the tree (ureq, tauri's HTTP client and the
+# vendored OpenSSL that SQLCipher and libssh2 use); features match what those pull in.
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+webpki-roots = "1.0.12"
+rustls-native-certs = "0.8.4"
+openssl = { version = "0.10.81", features = ["vendored"] }
 hmac = "0.12"
 md-5 = "0.10"
 notify = { version = "7", features = ["macos_kqueue"] }

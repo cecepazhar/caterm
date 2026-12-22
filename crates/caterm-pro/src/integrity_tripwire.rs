@@ -17,7 +17,8 @@ pub enum FileIntegrityStatus {
 pub struct BaselineFileRecord {
     pub path: String,
     pub sha256_hash: String,
-    pub mode: u32,
+    /// Unix permission bits; `None` on Windows, which has none.
+    pub mode: Option<u32>,
     pub size: u64,
 }
 
@@ -28,7 +29,7 @@ pub struct IntegrityCheckItem {
     pub status: FileIntegrityStatus,
     pub baseline_hash: String,
     pub current_hash: Option<String>,
-    pub baseline_mode: u32,
+    pub baseline_mode: Option<u32>,
     pub current_mode: Option<u32>,
     pub alert_message: Option<String>,
 }
@@ -55,7 +56,7 @@ pub const MONITORED_PATHS: &[&str] = &[
     "/etc/nginx/nginx.conf",
 ];
 
-pub fn hash_file_sha256(path_str: &str) -> Result<(String, u32, u64), String> {
+pub fn hash_file_sha256(path_str: &str) -> Result<(String, Option<u32>, u64), String> {
     let path = Path::new(path_str);
     if !path.exists() {
         return Err("File does not exist".to_string());
@@ -72,15 +73,20 @@ pub fn hash_file_sha256(path_str: &str) -> Result<(String, u32, u64), String> {
     #[cfg(unix)]
     let mode = {
         use std::os::unix::fs::PermissionsExt;
-        meta.permissions().mode() & 0o777
+        Some(meta.permissions().mode() & 0o777)
     };
     #[cfg(not(unix))]
-    let mode = 0o644;
+    let mode = None;
 
     Ok((hash, mode, size))
 }
 
-/// Create a baseline snapshot of local or standard paths
+fn octal(mode: Option<u32>) -> String {
+    mode.map_or_else(|| "unknown".to_string(), |m| format!("{m:o}"))
+}
+
+/// Create a baseline snapshot of files on this computer. Files that do not exist or cannot be
+/// read are left out, so the caller must look at how many records came back.
 pub fn create_baseline_snapshot(
     _target_name: &str,
     paths: Option<Vec<String>>,
@@ -121,7 +127,7 @@ pub fn verify_integrity_against_baseline(
                         baseline_hash: b.sha256_hash.clone(),
                         current_hash: Some(cur_hash),
                         baseline_mode: b.mode,
-                        current_mode: Some(cur_mode),
+                        current_mode: cur_mode,
                         alert_message: Some(format!(
                             "TAMPER ALERT: SHA256 checksum mismatch on `{}`. File content has been modified!",
                             b.path
@@ -135,10 +141,12 @@ pub fn verify_integrity_against_baseline(
                         baseline_hash: b.sha256_hash.clone(),
                         current_hash: Some(cur_hash),
                         baseline_mode: b.mode,
-                        current_mode: Some(cur_mode),
+                        current_mode: cur_mode,
                         alert_message: Some(format!(
-                            "PERMISSION ALERT: Permissions on `{}` changed from {:o} to {:o}.",
-                            b.path, b.mode, cur_mode
+                            "PERMISSION ALERT: Permissions on `{}` changed from {} to {}.",
+                            b.path,
+                            octal(b.mode),
+                            octal(cur_mode)
                         )),
                     });
                 } else {
@@ -148,7 +156,7 @@ pub fn verify_integrity_against_baseline(
                         baseline_hash: b.sha256_hash.clone(),
                         current_hash: Some(cur_hash),
                         baseline_mode: b.mode,
-                        current_mode: Some(cur_mode),
+                        current_mode: cur_mode,
                         alert_message: None,
                     });
                 }
@@ -177,5 +185,34 @@ pub fn verify_integrity_against_baseline(
         total_files_monitored: baseline.len(),
         tampered_count: tampered,
         items,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unreadable_files_are_left_out_and_changes_are_seen() {
+        let path = std::env::temp_dir().join(format!("caterm-tripwire-{}", std::process::id()));
+        fs::write(&path, "one").unwrap();
+        let file = path.to_string_lossy().to_string();
+        let baseline = create_baseline_snapshot(
+            "local",
+            Some(vec![file, "/no/such/caterm-file".to_string()]),
+        );
+        assert_eq!(baseline.len(), 1);
+        assert_eq!(baseline[0].mode.is_some(), cfg!(unix));
+        assert_eq!(
+            verify_integrity_against_baseline("local", &baseline).tampered_count,
+            0
+        );
+
+        fs::write(&path, "two").unwrap();
+        let report = verify_integrity_against_baseline("local", &baseline);
+        assert_eq!(report.items[0].status, FileIntegrityStatus::Modified);
+        fs::remove_file(&path).unwrap();
+        let report = verify_integrity_against_baseline("local", &baseline);
+        assert_eq!(report.items[0].status, FileIntegrityStatus::Missing);
     }
 }

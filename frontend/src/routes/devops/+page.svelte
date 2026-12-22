@@ -19,6 +19,7 @@
   import { showToast } from '$lib/stores/uiNotifications.svelte';
   import { t } from '$lib/i18n/index.svelte';
   import { errorText } from '$lib/errors';
+  import { measured } from '$lib/measure';
   import { PageHeader, Button, Input, Badge, Tabs } from '@cecepazhar/caui';
   import ProGate from '$lib/components/ProGate.svelte';
 
@@ -67,7 +68,7 @@
     isRunningSpeed = true;
     try {
       speedResult = await runNetworkSpeedTest(selectedHostId);
-      showToast(t('devops.speedTestCompleted', { down: speedResult.downloadMbps, up: speedResult.uploadMbps }), 'success');
+      showToast(t('devops.speedTestCompleted', { down: measured(speedResult.downloadMbps, 'Mbps'), up: measured(speedResult.uploadMbps, 'Mbps') }), 'success');
     } catch (e) {
       showToast(t('devops.speedTestFailed', { error: errorText(e) }), 'error');
     } finally {
@@ -80,7 +81,7 @@
     isRunningQos = true;
     try {
       qosResult = await runQosAudit(selectedHostId);
-      showToast(t('devops.qosCompleted', { grade: qosResult.bufferbloatGrade }), 'success');
+      showToast(t('devops.qosCompleted', { grade: measured(qosResult.bufferbloatGrade) }), 'success');
     } catch (e) {
       showToast(t('devops.qosFailed', { error: errorText(e) }), 'error');
     } finally {
@@ -93,7 +94,7 @@
     isRunningBench = true;
     try {
       benchResult = await runServerBenchmark(selectedHostId);
-      showToast(t('devops.benchmarkCompleted', { ram: benchResult.ramBandwidthMbps, disk: benchResult.diskWriteMbps1m }), 'success');
+      showToast(t('devops.benchmarkCompleted', { ram: measured(benchResult.ramBandwidthMbps, 'MB/s'), disk: measured(benchResult.diskWriteMbps1m, 'MB/s') }), 'success');
     } catch (e) {
       showToast(t('devops.benchmarkFailed', { error: errorText(e) }), 'error');
     } finally {
@@ -102,13 +103,15 @@
   }
 
   async function startMeshMatrix() {
-    if (hosts.length === 0) {
+    const targetHosts: [string, string][] = hosts
+      .filter((h) => h.id !== selectedHostId)
+      .map((h) => [h.address, h.label || h.address]);
+    if (targetHosts.length === 0) {
       showToast(t('devops.meshNeedHost'), 'error');
       return;
     }
     isRunningMesh = true;
     try {
-      const targetHosts: [string, string][] = hosts.map((h) => [h.id, h.label]);
       meshResult = await runMeshLatencyMatrix(selectedHostId || 'local', targetHosts);
       showToast(t('devops.meshCompleted'), 'success');
     } catch (e) {
@@ -241,15 +244,15 @@
             <div class="grid grid-cols-2 gap-4">
               <div class="p-4 rounded-xl bg-neutral-100 dark:bg-neutral-800/40 border border-neutral-200 dark:border-neutral-700">
                 <span class="text-xs text-neutral-400">Download</span>
-                <div class="text-3xl font-black text-neutral-900 dark:text-white mt-1">{speedResult.downloadMbps} <span class="text-xs font-normal text-neutral-400">Mbps</span></div>
+                <div class="text-2xl font-black text-neutral-900 dark:text-white mt-1">{measured(speedResult.downloadMbps, 'Mbps')}</div>
               </div>
               <div class="p-4 rounded-xl bg-neutral-100 dark:bg-neutral-800/40 border border-neutral-200 dark:border-neutral-700">
                 <span class="text-xs text-neutral-400">Upload</span>
-                <div class="text-3xl font-black text-neutral-900 dark:text-white mt-1">{speedResult.uploadMbps} <span class="text-xs font-normal text-neutral-400">Mbps</span></div>
+                <div class="text-2xl font-black text-neutral-900 dark:text-white mt-1">{measured(speedResult.uploadMbps, 'Mbps')}</div>
               </div>
             </div>
             <div class="text-xs text-neutral-500 font-mono space-y-1">
-              <div>Latency: <strong>{speedResult.pingMs} ms</strong> (Jitter: {speedResult.jitterMs} ms)</div>
+              <div>Latency: <strong>{measured(speedResult.pingMs, 'ms')}</strong> (Jitter: {measured(speedResult.jitterMs, 'ms')})</div>
               <div>Target: {speedResult.serverTarget} ({speedResult.status})</div>
             </div>
           {:else}
@@ -263,17 +266,18 @@
           {#if qosResult}
             <div class="flex items-center gap-4 p-4 rounded-xl bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700">
               <div class="w-16 h-16 rounded-xl flex items-center justify-center font-black text-2xl bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white border border-neutral-200 dark:border-neutral-700">
-                {qosResult.bufferbloatGrade}
+                {qosResult.bufferbloatGrade ?? '–'}
               </div>
               <div>
                 <span class="text-xs text-neutral-400">{t('devops.degradeLabel')}</span>
-                <div class="text-sm font-bold text-neutral-900 dark:text-white mt-0.5">+{qosResult.deltaLoadMs} ms delay</div>
+                <div class="text-sm font-bold text-neutral-900 dark:text-white mt-0.5">{qosResult.deltaLoadMs === null ? t('common.notMeasured') : `+${qosResult.deltaLoadMs} ms`}</div>
                 <p class="text-xs text-neutral-500 mt-1">{qosResult.recommendation}</p>
               </div>
             </div>
-            <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+            <div class="grid grid-cols-3 gap-2 text-xs font-mono">
               <div class="p-2.5 rounded-lg bg-neutral-100 dark:bg-neutral-800/40">Idle Ping: <strong>{qosResult.idleLatencyMs} ms</strong></div>
-              <div class="p-2.5 rounded-lg bg-neutral-100 dark:bg-neutral-800/40">Loaded Ping: <strong>{qosResult.downloadLoadLatencyMs} ms</strong></div>
+              <div class="p-2.5 rounded-lg bg-neutral-100 dark:bg-neutral-800/40">{t('devops.pingDownload')}: <strong>{measured(qosResult.downloadLoadLatencyMs, 'ms')}</strong></div>
+              <div class="p-2.5 rounded-lg bg-neutral-100 dark:bg-neutral-800/40">{t('devops.pingUpload')}: <strong>{measured(qosResult.uploadLoadLatencyMs, 'ms')}</strong></div>
             </div>
           {:else}
             <div class="py-12 text-center text-neutral-400 text-xs">{t('devops.pressQos')}</div>
@@ -310,28 +314,28 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div class="p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 shadow-xs">
                 <span class="text-xs font-semibold text-neutral-500 uppercase">CPU Single-Core</span>
-                <div class="text-2xl font-black text-neutral-900 dark:text-white mt-1">{benchResult.cpuSingleScore} <span class="text-xs font-normal text-neutral-400">pts</span></div>
+                <div class="text-2xl font-black text-neutral-900 dark:text-white mt-1">{measured(benchResult.cpuSingleScore, 'pts')}</div>
               </div>
               <div class="p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 shadow-xs">
                 <span class="text-xs font-semibold text-neutral-500 uppercase">CPU Multi-Core</span>
-                <div class="text-2xl font-black text-amber-500 mt-1">{benchResult.cpuMultiScore} <span class="text-xs font-normal text-neutral-400">pts</span></div>
+                <div class="text-2xl font-black text-amber-500 mt-1">{measured(benchResult.cpuMultiScore, 'pts')}</div>
               </div>
               <div class="p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 shadow-xs">
-                <span class="text-xs font-semibold text-neutral-500 uppercase">RAM Bandwidth</span>
-                <div class="text-2xl font-black text-sky-500 mt-1">{benchResult.ramBandwidthMbps} <span class="text-xs font-normal text-neutral-400">MB/s</span></div>
+                <span class="text-xs font-semibold text-neutral-500 uppercase">{t('devops.ramCopy')}</span>
+                <div class="text-2xl font-black text-sky-500 mt-1">{measured(benchResult.ramBandwidthMbps, 'MB/s')}</div>
               </div>
               <div class="p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 shadow-xs">
                 <span class="text-xs font-semibold text-neutral-500 uppercase">Disk I/O Write</span>
-                <div class="text-2xl font-black text-emerald-500 mt-1">{benchResult.diskWriteMbps1m} <span class="text-xs font-normal text-neutral-400">MB/s</span></div>
+                <div class="text-2xl font-black text-emerald-500 mt-1">{measured(benchResult.diskWriteMbps1m, 'MB/s')}</div>
               </div>
             </div>
 
             <div class="p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 space-y-3">
               <h4 class="text-xs font-bold uppercase tracking-wider text-neutral-500">Hardware Profile Target</h4>
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-mono">
-                <div class="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/50">Details: <strong>{benchResult.details || 'Standard'}</strong></div>
-                <div class="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/50">Core Count: <strong>{benchResult.cpuCores} Cores</strong></div>
-                <div class="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/50">Disk IOPS 4K: <strong>{benchResult.diskWriteIops4k} IOPS</strong></div>
+                <div class="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/50">Details: <strong>{benchResult.details}</strong></div>
+                <div class="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/50">Core Count: <strong>{measured(benchResult.cpuCores)}</strong></div>
+                <div class="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/50">{t('devops.disk4k')}: <strong>{measured(benchResult.diskWriteIops4k, 'IOPS')}</strong></div>
               </div>
             </div>
           {:else}
@@ -347,12 +351,12 @@
   <!-- TAB 3: MESH LATENCY MATRIX (PRO) -->
   {#if activeTab === 'mesh'}
     <div class="space-y-6">
-      <ProGate title="Fleet Mesh Latency Matrix Pro" description="Uji interkoneksi full-mesh antar server armada DevOps membutuhkan lisensi CATerm Pro.">
+      <ProGate title="Fleet Mesh Latency Matrix Pro" description="Mengukur latensi dari satu host ke host tersimpan lainnya membutuhkan lisensi CATerm Pro.">
         <div class="p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 space-y-4">
           <div class="flex items-center justify-between">
             <div>
-              <h4 class="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white">Multi-Host Mesh Latency Grid</h4>
-              <p class="text-xs text-neutral-500">Matriks latensi antar node armada (ThinkPad X1, DELL YPC, Hostinger VPS, Lenovo XPC).</p>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white">{t('devops.meshTitle')}</h4>
+              <p class="text-xs text-neutral-500">{t('devops.meshDesc')}</p>
             </div>
             <Button
               variant="secondary"
@@ -361,7 +365,7 @@
               disabled={isRunningMesh}
               loading={isRunningMesh}
             >
-              Compute Mesh Matrix
+              {t('devops.computeMesh')}
             </Button>
           </div>
 
@@ -381,14 +385,14 @@
                     <tr class="border-b border-neutral-100 dark:border-neutral-800/60">
                       <td class="p-2 font-bold text-neutral-900 dark:text-white">{node.targetLabel || node.targetHost}</td>
                       <td class="p-2">
-                        <Badge variant={node.reachable ? 'success' : 'danger'} size="xs">
-                          {node.reachable ? 'Reachable' : 'Unreachable'}
+                        <Badge variant={node.reachable ? 'success' : node.packetLossPct === null ? 'neutral' : 'danger'} size="xs">
+                          {node.reachable ? 'Reachable' : node.packetLossPct === null ? t('common.notMeasured') : t('devops.noPingReply')}
                         </Badge>
                       </td>
-                      <td class="p-2 font-bold {node.rttMs < 30 ? 'text-emerald-500' : node.rttMs < 100 ? 'text-amber-500' : 'text-rose-500'}">
-                        {node.reachable ? `${node.rttMs.toFixed(1)} ms` : 'Timeout'}
+                      <td class="p-2 font-bold {node.rttMs === null ? 'text-neutral-400' : node.rttMs < 30 ? 'text-emerald-500' : node.rttMs < 100 ? 'text-amber-500' : 'text-rose-500'}">
+                        {measured(node.rttMs, 'ms')}
                       </td>
-                      <td class="p-2">{node.packetLossPct}%</td>
+                      <td class="p-2">{node.packetLossPct === null ? t('common.notMeasured') : `${node.packetLossPct}%`}</td>
                     </tr>
                   {/each}
                 </tbody>
@@ -432,12 +436,12 @@
             </Button>
           </div>
           {#if subnetResult}
-            <div class="text-xs text-neutral-500">Found <strong>{subnetResult.activeHosts}</strong> active hosts:</div>
+            <div class="text-xs text-neutral-500">{t('devops.subnetFound', { active: subnetResult.activeHosts, total: subnetResult.totalScanned })}</div>
             <div class="max-h-48 overflow-y-auto space-y-1 font-mono text-xs">
               {#each subnetResult.hosts as h}
                 <div class="p-2 rounded-lg bg-neutral-50 dark:bg-neutral-800 flex justify-between border border-neutral-100 dark:border-neutral-700/60">
                   <span class="font-bold text-neutral-900 dark:text-white">{h.ip}</span>
-                  <span class="text-[11px] text-neutral-400">Open: {h.openPorts.join(', ') || 'ICMP Only'}</span>
+                  <span class="text-[11px] text-neutral-400">{h.openPorts === null ? t('devops.portsNotChecked') : h.openPorts.length ? `Open: ${h.openPorts.join(', ')}` : t('devops.portsClosed')}</span>
                 </div>
               {/each}
             </div>
@@ -471,7 +475,7 @@
           </div>
           {#if pmtudResult}
             <div class="p-4 rounded-xl bg-sky-500/10 border border-sky-500/20 text-center space-y-1">
-              <span class="text-xs text-neutral-400 block uppercase">Optimal Safe MTU</span>
+              <span class="text-xs text-neutral-400 block uppercase">{t('devops.largestMtu')}</span>
               <div class="text-3xl font-black text-sky-600 dark:text-sky-300 font-mono">{pmtudResult.optimalMtu}</div>
               <p class="text-xs text-neutral-500">{pmtudResult.notes}</p>
             </div>
