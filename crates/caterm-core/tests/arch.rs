@@ -261,8 +261,7 @@ fn tauri_command_registry_build_script_and_acl_agree() {
     let capabilities = std::fs::read_to_string(app_dir.join("capabilities").join("default.json"))
         .expect("gagal membaca caterm-app/capabilities/default.json");
 
-    // `commands::<name>,` and `commands_pro_security::<name>,` (registered only with
-    // `--features pro`, but they still need build.rs + ACL entries) inside generate_handler![...]
+    // `commands::<name>,` inside generate_handler![...]
     let handler_block = lib_rs
         .split_once("generate_handler![")
         .and_then(|(_, rest)| rest.split_once("])"))
@@ -270,11 +269,7 @@ fn tauri_command_registry_build_script_and_acl_agree() {
         .expect("blok generate_handler![...] tidak ditemukan di lib.rs");
     let registered: HashSet<String> = handler_block
         .lines()
-        .filter_map(|line| {
-            let line = line.trim();
-            line.strip_prefix("commands::")
-                .or_else(|| line.strip_prefix("commands_pro_security::"))
-        })
+        .filter_map(|line| line.trim().strip_prefix("commands::"))
         .filter_map(|rest| rest.strip_suffix(','))
         .map(|name| name.trim().to_string())
         .collect();
@@ -342,13 +337,11 @@ fn tauri_command_registry_build_script_and_acl_agree() {
     );
 }
 
-/// Test 5 (blocker #1): Pro-only Tauri commands must enforce the licence in Rust
-/// (`caterm_core::pro::require_pro()`), not only via the frontend `ProGate`. Every `run_*`
-/// DevOps command, the hosted-AI commands and every command in `commands/pro_security.rs`
-/// must call the guard before doing work. A new Pro command that forgets it turns this red.
-/// Pro-only commands in `commands.rs` that are not `run_*`: hosted AI (guarded when
-/// `hosted = true`) and Directory & Broadcast Sync. `stop_watch` / `list_watches` stay free on
-/// purpose, so a watcher can always be stopped.
+/// Test 5 (blocker #1): the Pro-only commands that live in this repo must enforce the licence in
+/// Rust (`caterm_core::pro::require_pro()`), not only via the frontend `ProGate`: hosted AI
+/// (guarded when `hosted = true`) and Directory & Broadcast Sync. `stop_watch` / `list_watches`
+/// stay free on purpose, so a watcher can always be stopped. The security suite and the network
+/// diagnostics (`run_*`) are in the private `caterm-pro` plugin, which has the same test.
 const PRO_ONLY_COMMANDS_RS: &[&str] = &[
     "ai_chat",
     "ai_generate_plan",
@@ -368,18 +361,12 @@ fn pro_only_tauri_commands_check_the_licence_in_backend() {
     let commands_rs = std::fs::read_to_string(app_src.join("commands.rs"))
         .expect("gagal membaca caterm-app/src/commands.rs");
     let commands = tauri_command_bodies(&commands_rs);
-    let run_cmds: Vec<&(String, String)> = commands
-        .iter()
-        .filter(|(name, _)| name.starts_with("run_"))
-        .collect();
-    assert_eq!(
-        run_cmds.len(),
-        9,
-        "daftar run_* berubah — periksa apakah command baru memang fitur Pro: {:?}",
-        run_cmds.iter().map(|(n, _)| n).collect::<Vec<_>>()
-    );
     for (name, body) in &commands {
-        let pro_only = name.starts_with("run_") || PRO_ONLY_COMMANDS_RS.contains(&name.as_str());
+        assert!(
+            !name.starts_with("run_"),
+            "{name}: diagnostik run_* adalah fitur Pro dan tempatnya di plugin caterm-pro"
+        );
+        let pro_only = PRO_ONLY_COMMANDS_RS.contains(&name.as_str());
         if pro_only && !body.contains("require_pro") {
             violations.push(format!("commands.rs: {name} tidak memanggil require_pro()"));
         }
@@ -389,21 +376,6 @@ fn pro_only_tauri_commands_check_the_licence_in_backend() {
             commands.iter().any(|(name, _)| name == expected),
             "command Pro {expected} tidak ditemukan di commands.rs (diganti nama atau dihapus?)"
         );
-    }
-
-    let pro_security_rs = std::fs::read_to_string(app_src.join("commands").join("pro_security.rs"))
-        .expect("gagal membaca caterm-app/src/commands/pro_security.rs");
-    let pro_security = tauri_command_bodies(&pro_security_rs);
-    assert!(
-        !pro_security.is_empty(),
-        "pro_security.rs tidak berisi #[tauri::command]"
-    );
-    for (name, body) in &pro_security {
-        if !body.contains("require_pro") {
-            violations.push(format!(
-                "commands/pro_security.rs: {name} tidak memanggil require_pro()"
-            ));
-        }
     }
 
     assert!(

@@ -26,11 +26,6 @@ mod commands;
 mod splash;
 mod window;
 
-#[cfg(feature = "pro")]
-pub mod commands_pro_security {
-    include!("commands/pro_security.rs");
-}
-
 use serde::Serialize;
 use tauri::Emitter;
 
@@ -105,19 +100,14 @@ pub fn run() {
     run_with_start(std::time::Instant::now());
 }
 
-/// Starts the app built from this repo: its own edition, its own context, no extra plugins.
+/// Starts the app built from this repo: Community edition, its own context, no extra plugins.
 pub fn run_with_start(start: std::time::Instant) {
-    let edition = if cfg!(feature = "pro") {
-        Edition::Pro
-    } else {
-        Edition::Community
-    };
     // `disallowed_methods`: `tauri::generate_context!()` expands to code that calls
     // `std::process::exit` internally (Tauri's own codegen, not ours) — the lint attributes that
     // call to this statement's span.
     #[allow(clippy::disallowed_methods)]
     let context = tauri::generate_context!();
-    run_with(start, edition, context, Vec::new());
+    run_with(start, Edition::Community, context, Vec::new());
 }
 
 /// Extension point for an app crate outside this repo (docs/adr-0001-pro-extension-point.md):
@@ -344,15 +334,6 @@ pub fn run_with(
             commands::ssh_disconnect,
             commands::ssh_clear_host_key,
             commands::detect_host_os,
-            commands::run_network_security_audit,
-            commands::run_server_benchmark,
-            commands::run_network_speed_test,
-            commands::run_qos_audit,
-            commands::run_mesh_latency_matrix,
-            commands::run_pmtud_probe,
-            commands::run_subnet_sweep,
-            commands::run_threat_watchdog,
-            commands::run_tls_audit,
             commands::get_ai_settings,
             commands::save_ai_settings,
             commands::ai_generate_plan,
@@ -420,28 +401,6 @@ pub fn run_with(
             commands::submit_crash_report,
             commands::dismiss_crash_report,
             commands::submit_feedback,
-            #[cfg(feature = "pro")]
-            commands_pro_security::pro_blast_shield_check,
-            #[cfg(feature = "pro")]
-            commands_pro_security::pro_paste_sentinel_check,
-            #[cfg(feature = "pro")]
-            commands_pro_security::pro_laptop_posture_scan,
-            #[cfg(feature = "pro")]
-            commands_pro_security::pro_integrity_create_baseline,
-            #[cfg(feature = "pro")]
-            commands_pro_security::pro_integrity_verify,
-            #[cfg(feature = "pro")]
-            commands_pro_security::pro_ephemeral_key_create,
-            #[cfg(feature = "pro")]
-            commands_pro_security::pro_ephemeral_keys_list,
-            #[cfg(feature = "pro")]
-            commands_pro_security::pro_ephemeral_key_revoke,
-            #[cfg(feature = "pro")]
-            commands_pro_security::pro_jump_proxy_probe,
-            #[cfg(feature = "pro")]
-            commands_pro_security::pro_docker_probe_scan,
-            #[cfg(feature = "pro")]
-            commands_pro_security::pro_session_audit_verify,
         ])
         .build(context)
         .expect("error while building tauri application")

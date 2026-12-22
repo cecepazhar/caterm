@@ -218,22 +218,22 @@ export interface AuditBlockReceipt {
 // ======================== API CLIENT INVOCATIONS ========================
 
 export async function checkCommandBlastShield(command: string): Promise<BlastShieldCheckResult> {
-  return await invoke<BlastShieldCheckResult>('pro_blast_shield_check', { command });
+  return await invoke<BlastShieldCheckResult>('plugin:caterm-pro|pro_blast_shield_check', { command });
 }
 
 export async function checkPasteSentinel(text: string): Promise<PasteCheckResult> {
-  return await invoke<PasteCheckResult>('pro_paste_sentinel_check', { text });
+  return await invoke<PasteCheckResult>('plugin:caterm-pro|pro_paste_sentinel_check', { text });
 }
 
 export async function scanLaptopPosture(): Promise<LaptopPostureReport> {
-  return await invoke<LaptopPostureReport>('pro_laptop_posture_scan');
+  return await invoke<LaptopPostureReport>('plugin:caterm-pro|pro_laptop_posture_scan');
 }
 
 export async function createIntegrityBaseline(
   targetName: string,
   paths?: string[]
 ): Promise<BaselineFileRecord[]> {
-  return await invoke<BaselineFileRecord[]>('pro_integrity_create_baseline', {
+  return await invoke<BaselineFileRecord[]>('plugin:caterm-pro|pro_integrity_create_baseline', {
     targetName,
     paths: paths ?? null
   });
@@ -243,7 +243,7 @@ export async function verifyIntegrityTripwire(
   targetName: string,
   baseline: BaselineFileRecord[]
 ): Promise<IntegrityTripwireReport> {
-  return await invoke<IntegrityTripwireReport>('pro_integrity_verify', {
+  return await invoke<IntegrityTripwireReport>('plugin:caterm-pro|pro_integrity_verify', {
     targetName,
     baseline
   });
@@ -252,26 +252,26 @@ export async function verifyIntegrityTripwire(
 export async function createEphemeralKey(
   request: CreateEphemeralKeyRequest
 ): Promise<EphemeralKeyRecord> {
-  return await invoke<EphemeralKeyRecord>('pro_ephemeral_key_create', { request });
+  return await invoke<EphemeralKeyRecord>('plugin:caterm-pro|pro_ephemeral_key_create', { request });
 }
 
 export async function listEphemeralKeys(): Promise<EphemeralKeyStatus[]> {
-  return await invoke<EphemeralKeyStatus[]>('pro_ephemeral_keys_list');
+  return await invoke<EphemeralKeyStatus[]>('plugin:caterm-pro|pro_ephemeral_keys_list');
 }
 
 export async function revokeEphemeralKey(id: string): Promise<boolean> {
-  return await invoke<boolean>('pro_ephemeral_key_revoke', { id });
+  return await invoke<boolean>('plugin:caterm-pro|pro_ephemeral_key_revoke', { id });
 }
 
 export async function probeJumpChain(config: JumpChainConfig): Promise<JumpChainProbeResult> {
-  return await invoke<JumpChainProbeResult>('pro_jump_proxy_probe', { config });
+  return await invoke<JumpChainProbeResult>('plugin:caterm-pro|pro_jump_proxy_probe', { config });
 }
 
 export async function runDockerProbe(
   remoteSocketInfo?: [string, number],
   containers?: any[]
 ): Promise<DockerProbeReport> {
-  return await invoke<DockerProbeReport>('pro_docker_probe_scan', {
+  return await invoke<DockerProbeReport>('plugin:caterm-pro|pro_docker_probe_scan', {
     remoteSocketInfo: remoteSocketInfo ?? null,
     containers: containers ?? null
   });
@@ -281,5 +281,5 @@ export async function verifySessionAuditChain(
   genesisHash: string,
   chunks: CastChunk[]
 ): Promise<boolean> {
-  return await invoke<boolean>('pro_session_audit_verify', { genesisHash, chunks });
+  return await invoke<boolean>('plugin:caterm-pro|pro_session_audit_verify', { genesisHash, chunks });
 }

@@ -1,6 +1,6 @@
 # ADR-0001: Titik ekstensi untuk CATerm Pro
 
-- **Status:** Diusulkan (21 Desember 2026)
+- **Status:** Diterapkan (22 Desember 2026)
 - **Lingkup:** cara aplikasi Pro di repo private memakai aplikasi Community di repo ini
 - **Dicek terhadap:** Tauri 2.12.7, tauri-build 2.7.6, tauri-utils 2.10.4 (versi di `Cargo.lock`)
 
@@ -95,7 +95,7 @@ Kedua edisi memakai build frontend yang sama. `app_edition()` menjawab `"pro"` a
 
 ## Konsekuensi
 
-Feature `pro` dan pendaftaran `commands_pro_security` tetap ada sampai command dipindah, sehingga build default tidak berubah bagi pengguna. Setelah pindah, feature itu, `crates/caterm-pro`, dan entri `allow-pro-*`/`allow-run-*` terkait dihapus dari repo ini. Kode yang sudah pernah terbit di repo publik tetap berlisensi MIT di riwayat Git; pemisahan ini melindungi kode Pro berikutnya.
+Feature `pro`, `crates/caterm-pro`, dan izin `allow-pro-*`/`allow-run-*` milik command Pro sudah dihapus dari repo ini; `caterm-app` selalu berjalan sebagai Community. Directory Sync dan command `ai_*` masih di repo ini, tetap dengan `require_pro()`. Kode yang sudah pernah terbit di repo publik tetap berlisensi MIT di riwayat Git; pemisahan ini melindungi kode Pro berikutnya.
 
 ## Keputusan pemilik 22 Desember 2026: alamat update Pro
 

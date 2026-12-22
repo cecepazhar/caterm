@@ -166,26 +166,26 @@ export interface TlsAuditResult {
 // API Invocation Wrappers
 
 export async function runNetworkSecurityAudit(hostId: string): Promise<AuditReport> {
-  return invoke<AuditReport>('run_network_security_audit', { hostId, host_id: hostId });
+  return invoke<AuditReport>('plugin:caterm-pro|run_network_security_audit', { hostId, host_id: hostId });
 }
 
 export async function runServerBenchmark(hostId: string): Promise<ServerBenchmarkResult> {
-  return invoke<ServerBenchmarkResult>('run_server_benchmark', { hostId, host_id: hostId });
+  return invoke<ServerBenchmarkResult>('plugin:caterm-pro|run_server_benchmark', { hostId, host_id: hostId });
 }
 
 export async function runNetworkSpeedTest(hostId: string): Promise<SpeedTestResult> {
-  return invoke<SpeedTestResult>('run_network_speed_test', { hostId, host_id: hostId });
+  return invoke<SpeedTestResult>('plugin:caterm-pro|run_network_speed_test', { hostId, host_id: hostId });
 }
 
 export async function runQosAudit(hostId: string): Promise<QosAuditResult> {
-  return invoke<QosAuditResult>('run_qos_audit', { hostId, host_id: hostId });
+  return invoke<QosAuditResult>('plugin:caterm-pro|run_qos_audit', { hostId, host_id: hostId });
 }
 
 export async function runMeshLatencyMatrix(
   sourceHostId: string,
   targetHosts: [string, string][]
 ): Promise<MeshLatencyMatrix> {
-  return invoke<MeshLatencyMatrix>('run_mesh_latency_matrix', {
+  return invoke<MeshLatencyMatrix>('plugin:caterm-pro|run_mesh_latency_matrix', {
     sourceHostId,
     source_host_id: sourceHostId,
     targetHosts,
@@ -194,7 +194,7 @@ export async function runMeshLatencyMatrix(
 }
 
 export async function runPmtudProbe(hostId: string, targetIp: string): Promise<PmtudResult> {
-  return invoke<PmtudResult>('run_pmtud_probe', {
+  return invoke<PmtudResult>('plugin:caterm-pro|run_pmtud_probe', {
     hostId,
     host_id: hostId,
     targetIp,
@@ -203,7 +203,7 @@ export async function runPmtudProbe(hostId: string, targetIp: string): Promise<P
 }
 
 export async function runSubnetSweep(hostId: string, cidr: string): Promise<SubnetSweepResult> {
-  return invoke<SubnetSweepResult>('run_subnet_sweep', {
+  return invoke<SubnetSweepResult>('plugin:caterm-pro|run_subnet_sweep', {
     hostId,
     host_id: hostId,
     cidr
@@ -211,11 +211,11 @@ export async function runSubnetSweep(hostId: string, cidr: string): Promise<Subn
 }
 
 export async function runThreatWatchdog(hostId: string): Promise<ThreatWatchdogResult> {
-  return invoke<ThreatWatchdogResult>('run_threat_watchdog', { hostId, host_id: hostId });
+  return invoke<ThreatWatchdogResult>('plugin:caterm-pro|run_threat_watchdog', { hostId, host_id: hostId });
 }
 
 export async function runTlsAudit(targetHost: string, port?: number): Promise<TlsAuditResult> {
-  return invoke<TlsAuditResult>('run_tls_audit', {
+  return invoke<TlsAuditResult>('plugin:caterm-pro|run_tls_audit', {
     targetHost,
     target_host: targetHost,
     port

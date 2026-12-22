@@ -1,6 +1,6 @@
 # CATerm Open-Core vs Pro Extension Architecture
 
-> Rencana pemisahan ke repo private (plugin Tauri, `run_with`): lihat [ADR-0001](adr-0001-pro-extension-point.md).
+> Keputusan dan rincian teknis pemisahan (plugin Tauri, `run_with`): lihat [ADR-0001](adr-0001-pro-extension-point.md).
 
 ## 1. Executive Summary
 
@@ -12,60 +12,18 @@ Tujuan utama pemisahan ini adalah **mencegah bypass lisensi hanya dengan menguba
 
 ---
 
-## 2. Struktur Crates & Cargo Workspace
+## 2. Dua repo
 
-Workspace Cargo (`Cargo.toml`) mengatur modul-modul berikut:
+| Repo | Isi | Lisensi |
+| :--- | :--- | :--- |
+| `cecepazhar/caterm` (publik) | `caterm-core`, `caterm-cli`, `caterm-app`, frontend kedua edisi | MIT |
+| Repo privat CATerm Pro | Plugin Tauri `caterm-pro` (Security Suite, diagnostik jaringan) dan aplikasi Pro; repo publik dipakai sebagai submodule `oss/` | Komersial |
 
-```toml
-[workspace]
-resolver = "2"
-members = [
-    "crates/caterm-core",
-    "crates/caterm-cli",
-    "crates/caterm-app",
-    "crates/caterm-pro",
-]
-```
+## 3. Isolasi binary
 
-### Modul `crates/caterm-pro`:
-1. `license.rs`:
-   - Validasi kriptografis Ed25519 token yang diterbitkan oleh backend GCC.
-   - Pengecekan hardware ID (HWID), expiry timestamp, anti-tampering monotonic clock ratchet, dan claims fitur.
-2. `vault_sync.rs`:
-   - Enkripsi dan dekripsi zero-knowledge vault menggunakan kunci lokal DEK (256-bit AES-GCM) dengan integritas SHA-256.
-   - Payload sinkronisasi dienkripsi sebelum dikirim ke endpoint cloud GCC.
-3. `gcc_unlock.rs`:
-   - Protokol online runtime handshake untuk ephemeral token/key dengan backend GCC sebelum modul fleet armada dibuka.
+`cargo build -p caterm-app` menghasilkan edisi Community. Kode Pro tidak ada di repo ini, jadi tidak ikut di-compile. Memanggil `plugin:caterm-pro|<command>` dari Community ditolak ACL Tauri, juga bila frontend diubah.
 
----
-
-## 3. Cargo Feature Flags (`caterm-app`)
-
-Konfigurasi feature flags di `crates/caterm-app/Cargo.toml`:
-
-```toml
-[dependencies]
-caterm-core = { path = "../caterm-core" }
-caterm-pro = { path = "../caterm-pro", optional = true }
-tauri = { version = "2", features = [] }
-
-[features]
-default = ["pro"]
-community = []
-pro = ["dep:caterm-pro"]
-```
-
-### Mekanisme Isolasi Binary:
-- **Build Community Edition:**
-  ```bash
-  cargo build -p caterm-app --no-default-features --features community
-  ```
-  Pada mode ini, crate `caterm-pro` sama sekali **tidak di-compile dan tidak di-link** ke dalam binary binary hasil build. Mengubah variabel frontend di mode community tidak akan membuka fungsionalitas Pro karena kode backend-nya tidak ada dalam binary.
-- **Build Commercial Pro Edition:**
-  ```bash
-  cargo build -p caterm-app --features pro
-  ```
-  Mengikutsertakan crate `caterm-pro` (Security Suite) dan mendaftarkan command-nya. Lisensi Pro tetap diperiksa di backend oleh `caterm_core::pro::require_pro()` pada setiap command Pro. (Cloud Sync ditahan di v2.1.50: `HOLD(serial-v1)`.)
+Edisi Pro memanggil `caterm_app_lib::run_with` dengan plugin tambahan. Setiap command Pro tetap memeriksa lisensi lewat `caterm_core::pro::require_pro()`.
 
 ---
 

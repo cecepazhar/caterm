@@ -624,7 +624,6 @@ version = "2.1.49"
 dependencies = [
  "async-trait",
  "caterm-core",
- "caterm-pro",
  "mimalloc",
  "parking_lot",
  "serde",
@@ -665,7 +664,7 @@ dependencies = [
  "argon2",
  "base64 0.22.1",
  "directories",
- "dirs 7.0.0",
+ "dirs",
  "ed25519-dalek",
  "getrandom 0.4.3",
  "hex",
@@ -675,15 +674,12 @@ dependencies = [
  "md-5",
  "notify",
  "once_cell",
- "openssl",
  "parking_lot",
  "percent-encoding",
  "portable-pty",
  "rand",
  "regex",
  "rusqlite",
- "rustls",
- "rustls-native-certs",
  "serde",
  "serde_json",
  "sha1",
@@ -696,32 +692,7 @@ dependencies = [
  "ureq",
  "url",
  "uuid",
- "webpki-roots",
  "zeroize",
-]
-
-[[package]]
-name = "caterm-pro"
-version = "2.1.49"
-dependencies = [
- "aes-gcm 0.10.3",
- "base64 0.22.1",
- "caterm-core",
- "dirs 5.0.1",
- "ed25519-dalek",
- "getrandom 0.4.3",
- "hex",
- "jiff 1.1.1",
- "once_cell",
- "parking_lot",
- "rand",
- "regex",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "ssh-key",
- "thiserror 2.0.20",
- "ureq",
 ]
 
 [[package]]
@@ -1355,15 +1326,6 @@ name = "directories"
 version = "5.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9a49173b84e034382284f27f1af4dcbbd231ffa358c0fe316541a7337f376a35"
-dependencies = [
- "dirs-sys 0.4.1",
-]
-
-[[package]]
-name = "dirs"
-version = "5.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "44c45a9d03d6676652bcb5e724c7e988de1acad23a711b5217ab9cbecbec2225"
 dependencies = [
  "dirs-sys 0.4.1",
 ]
@@ -5458,7 +5420,7 @@ dependencies = [
  "anyhow",
  "bytes",
  "cookie",
- "dirs 7.0.0",
+ "dirs",
  "dunce",
  "embed_plist",
  "getrandom 0.3.4",
@@ -5508,7 +5470,7 @@ checksum = "73d80784e874fa117b9b00a6680cf2f9b8a51bbd14406bea980cf8f328b00646"
 dependencies = [
  "anyhow",
  "cargo_toml",
- "dirs 7.0.0",
+ "dirs",
  "glob",
  "heck 0.5.0",
  "json-patch",
@@ -5655,7 +5617,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d957abbcb3f9f6c76d22a3a0f012f30880640d0bccb5634d2b12a9937e4c872b"
 dependencies = [
  "base64 0.23.1",
- "dirs 7.0.0",
+ "dirs",
  "flate2",
  "futures-util",
  "http",
@@ -6118,7 +6080,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b2b9c52859a94554803ccd4a24b98f74148ebc73b90676d783f3490b1bff9d72"
 dependencies = [
  "crossbeam-channel",
- "dirs 7.0.0",
+ "dirs",
  "libappindicator",
  "muda",
  "objc2",
@@ -7159,7 +7121,7 @@ dependencies = [
  "block2",
  "cookie",
  "crossbeam-channel",
- "dirs 7.0.0",
+ "dirs",
  "dom_query 0.30.1",
  "dpi",
  "dunce",

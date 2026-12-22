@@ -4,7 +4,6 @@ members = [
     "crates/caterm-core",
     "crates/caterm-cli",
     "crates/caterm-app",
-    "crates/caterm-pro",
 ]
 
 [workspace.package]
@@ -24,11 +23,10 @@ directories = "5"
 sysinfo = "0.32"
 # Dates and times (replaces chrono, which is unmaintained: RUSTSEC-2026-0543).
 jiff = "1.1"
-# Workspace crates. The version is there so these are not wildcard dependencies
+# Workspace crate. The version is there so this is not a wildcard dependency
 # (cargo-deny `bans.wildcards = "deny"`); the path is what Cargo builds. "2" follows the
 # workspace major, so a release bump of [workspace.package] version needs no change here.
 caterm-core = { path = "crates/caterm-core", version = "2" }
-caterm-pro = { path = "crates/caterm-pro", version = "2" }
 
 [profile.release]
 opt-level = "z"

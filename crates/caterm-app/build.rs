@@ -121,15 +121,6 @@ const COMMANDS: &[&str] = &[
     "ssh_disconnect",
     "ssh_clear_host_key",
     "detect_host_os",
-    "run_network_security_audit",
-    "run_server_benchmark",
-    "run_network_speed_test",
-    "run_qos_audit",
-    "run_mesh_latency_matrix",
-    "run_pmtud_probe",
-    "run_subnet_sweep",
-    "run_threat_watchdog",
-    "run_tls_audit",
     // AI / Prompt Studio
     "get_ai_settings",
     "save_ai_settings",
@@ -187,21 +178,6 @@ const COMMANDS: &[&str] = &[
     "get_pending_crash_report",
     "submit_crash_report",
     "dismiss_crash_report",
-    // CATerm Pro Security Suite (src/commands/pro_security.rs). invoke_handler! registers these
-    // only with `--features pro`; the permissions are generated in both editions so that
-    // capabilities/default.json stays one file. In a Community build the commands simply do
-    // not exist, and each one also checks the licence itself (require_pro).
-    "pro_blast_shield_check",
-    "pro_paste_sentinel_check",
-    "pro_laptop_posture_scan",
-    "pro_integrity_create_baseline",
-    "pro_integrity_verify",
-    "pro_ephemeral_key_create",
-    "pro_ephemeral_keys_list",
-    "pro_ephemeral_key_revoke",
-    "pro_jump_proxy_probe",
-    "pro_docker_probe_scan",
-    "pro_session_audit_verify",
 ];
 
 fn main() {

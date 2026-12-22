@@ -64,7 +64,7 @@ CATerm dioptimalkan berjalan di native binary dengan footprint memori sangat hem
 
 ### 6. 📊 Real-Time Server Monitoring & Diagnostics
 - Polling telemetri non-interactive via SSH streaming langsung (CPU, RAM, Disk, Load, Network I/O) tanpa perlu instalasi agent di target server.
-- Diagnostics Lab & Network Benchmark Suite (latensi mesh, port scanning, audit keamanan).
+- Diagnostics Lab & Network Benchmark Suite (latensi mesh, port scanning, audit keamanan): **CATerm Pro**.
 
 ### 7. 🌐 Port Forwarding & SSH Tunnels
 - Local, Remote, dan Dynamic SOCKS5 proxy tunnels dengan visual status indicator.
@@ -82,8 +82,7 @@ caterm/
 ├── crates/
 │   ├── caterm-core/      # Rust logic murni: Vault (SQLCipher), SSH/SFTP, VFS, AI Router/Memory, TOTP, Audit
 │   ├── caterm-cli/       # catermctl utility: benchmark, terminal harness, vault migration
-│   ├── caterm-app/       # Tauri v2 native desktop wrapper (IPC handlers, system tray, window lifecycle)
-│   └── caterm-pro/       # Commercial extension: Ed25519 GCC license verification, E2EE sync payload
+│   └── caterm-app/       # Tauri v2 native desktop wrapper (IPC handlers, system tray, window lifecycle)
 ├── frontend/             # SvelteKit + Tailwind CSS + xterm.js desktop UI
 ├── docs/                 # Panduan teknis arsitektur, signing, lisensi, dan peluncuran
 └── scripts/              # Build, release packaging, dan budget validation
@@ -116,12 +115,10 @@ cargo tauri dev
 
 ### 3. Build Production Binary
 ```bash
-# Community Open-Core Build
-cargo build -p caterm-app --no-default-features --features community --release
-
-# Pro Commercial Build
-cargo build -p caterm-app --features pro --release
+cargo build -p caterm-app --release
 ```
+
+Repo ini membangun **CATerm Community**. Kode khusus CATerm Pro (Security Suite dan diagnostik jaringan) ada di repo privat sebagai plugin Tauri di atas aplikasi yang sama; lihat [ADR-0001](docs/adr-0001-pro-extension-point.md). Versi sampai v2.1.49 memuat kode itu di repo ini, dan salinan di riwayat Git tetap berlisensi MIT.
 
 ---
 
