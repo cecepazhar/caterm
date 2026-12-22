@@ -22,6 +22,11 @@ fn derive_key(local_key_hex: &str) -> [u8; 32] {
     hasher.finalize().into()
 }
 
+/// # Infallible: true for a blob produced by [`encrypt`], which is never a usable secret itself.
+pub(crate) fn is_encrypted(value: &str) -> bool {
+    value.starts_with(PREFIX)
+}
+
 /// Encrypts `plaintext` with a key derived from the local vault key. Returns
 /// `"gcm1:" + base64(nonce || ciphertext)`, safe to store as a `TEXT` column.
 pub fn encrypt(local_key_hex: &str, plaintext: &str) -> Result<String, CatermError> {

@@ -463,49 +463,40 @@
       return;
     }
 
+    backupMsg = '';
     try {
       showToast(t('settings.backup.creating'), 'info');
+      // The token may have run out since this screen opened: ask the backend, which decides
+      // whether secrets go into the file, so the message below matches what was written.
+      await refreshProStatus();
+      const withSecrets = pro.isPro;
       const b64 = await exportEncryptedBackup(backupPassphrase);
       const defaultName = `caterm-backup-${new Date().toISOString().split('T')[0]}.catb`;
 
-      let saved = false;
-      try {
-        // Native save dialog (required inside the Tauri webview: the plain
-        // <a download> blob trick is silently ignored by webkit2gtk/WebView).
-        const filePath = await save({
-          defaultPath: defaultName,
-          filters: [
-            {
-              name: 'CATerM Encrypted Backup',
-              extensions: ['catb']
-            }
-          ]
-        });
-        if (filePath) {
-          await writeTextFile(filePath, b64);
-          saved = true;
-          showToast(t('settings.backup.savedToToast', { path: filePath }), 'success');
-          backupPassphrase = '';
-        }
-      } catch {
-        // Fallback to standard web download (browser builds)
-      }
+      const filePath = await save({
+        defaultPath: defaultName,
+        filters: [
+          {
+            name: 'CATerM Encrypted Backup',
+            extensions: ['catb']
+          }
+        ]
+      });
+      // Cancelled: nothing was saved, so say nothing.
+      if (!filePath) return;
+      await writeTextFile(filePath, b64);
 
-      if (!saved) {
-        const blob = new Blob([b64], { type: 'text/plain' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = defaultName;
-        a.click();
-        // Revoking immediately after click() is a race (see command-logs export):
-        // some webview engines cancel the download if the blob URL vanishes first.
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast(t('settings.backup.savedToast'), 'success');
-        backupPassphrase = '';
-      }
+      const savedText = t('settings.backup.savedToToast', { path: filePath });
+      backupMsgKind = 'success';
+      backupMsg = withSecrets ? savedText : `${savedText} ${t('settings.backup.savedWithoutSecrets')}`;
+      showToast(backupMsg, withSecrets ? 'success' : 'warning');
+      backupPassphrase = '';
     } catch (err: any) {
-      showToast(err?.message || t('settings.backup.exportFailed'), 'error');
+      // Kept on screen as well: it can list several items, too much for a 4-second toast.
+      backupMsgKind = 'error';
+      // Tauri plugins (dialog, fs) reject with a plain string.
+      backupMsg = err?.message || (typeof err === 'string' && err) || t('settings.backup.exportFailed');
+      showToast(backupMsg, 'error');
     }
   }
 
@@ -524,6 +515,7 @@
         const file = input.files?.[0];
         if (!file) return;
         
+        restoreMsg = '';
         showToast(t('settings.backup.importing'), 'info');
         
         const reader = new FileReader();
@@ -531,10 +523,14 @@
           try {
             const b64 = event.target?.result as string;
             const importedCount = await importEncryptedBackup(b64, restorePassphrase);
-            showToast(t('settings.backup.restored', { count: importedCount }), 'success');
+            restoreMsgKind = 'success';
+            restoreMsg = t('settings.backup.restored', { count: importedCount });
+            showToast(restoreMsg, 'success');
             restorePassphrase = '';
           } catch (err: any) {
-            showToast(err?.message || t('settings.backup.restoreFailed'), 'error');
+            restoreMsgKind = 'error';
+            restoreMsg = err?.message || t('settings.backup.restoreFailed');
+            showToast(restoreMsg, 'error');
           }
         };
         reader.readAsText(file);
@@ -1350,6 +1346,18 @@
       <div class="space-y-4">
         <h3 class="text-base font-semibold text-neutral-900 dark:text-white">{t('settings.backup.exportTitle')}</h3>
         <p class="text-xs {MUTED}">{t('settings.backup.exportBody')}</p>
+        {#if !pro.isPro}
+          <div role="note" class="max-w-md rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-neutral-800 dark:text-neutral-200 space-y-2">
+            <p class="font-semibold">{t('settings.backup.freeTitle')}</p>
+            <ul class="list-disc pl-4 space-y-1">
+              <li>{t('settings.backup.freeNoPasswords')}</li>
+              <li>{t('settings.backup.freeNoKeys')}</li>
+              <li>{t('settings.backup.freeNoLogs')}</li>
+            </ul>
+            <p>{t('settings.backup.freeAdvice')}</p>
+          </div>
+        {/if}
+        <p class="text-xs {MUTED}">{t('settings.backup.neverIncluded')}</p>
         <form onsubmit={handleExport} class="max-w-md space-y-4 pt-2">
           <Input
             id="backup-pass"
