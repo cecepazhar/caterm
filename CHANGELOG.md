@@ -15,6 +15,7 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan proy
 
 ### Added
 - Pesan "Lisensi perlu diperpanjang" (Settings dan ProGate) bila token habis saat offline, tombol **Perpanjang sekarang**, dan tanggal token berikutnya habis.
+- **Ephemeral SSH Keys kini benar-benar bisa dipakai (Pro).** Kunci Ed25519 dipasang di server lewat SSH, diuji dengan login sungguhan, dan memakai `expiry-time` OpenSSH (7.7+) sehingga server menolaknya setelah masa berlaku habis walau CATerm ditutup. Kunci privat ditampilkan sekali dan tidak disimpan; pencabutan menghapus barisnya dari `authorized_keys`.
 - Unit test jendela perpanjangan 7 hari dan sesi akun lama; arch test kini juga memeriksa command Security Suite (`commands_pro_security::*`) dan Directory Sync.
 
 ### Fixed

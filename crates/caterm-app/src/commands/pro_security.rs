@@ -102,9 +102,7 @@ pub async fn pro_ephemeral_key_create(
 ) -> Result<EphemeralKeyRecord, CatermError> {
     caterm_core::pro::require_pro()?;
     tokio::task::spawn_blocking(move || {
-        generate_ephemeral_key(request).map_err(|e| {
-            CatermError::from(caterm_core::error::IoError::Generic(e))
-        })
+        generate_ephemeral_key(request)
     })
     .await
     .map_err(|e| {
@@ -117,7 +115,7 @@ pub async fn pro_ephemeral_key_create(
 #[tauri::command]
 pub async fn pro_ephemeral_keys_list() -> Result<Vec<EphemeralKeyStatus>, CatermError> {
     caterm_core::pro::require_pro()?;
-    tokio::task::spawn_blocking(|| Ok(list_ephemeral_keys()))
+    tokio::task::spawn_blocking(list_ephemeral_keys)
         .await
         .map_err(|e| {
             CatermError::from(caterm_core::error::IoError::Generic(format!(
@@ -130,9 +128,7 @@ pub async fn pro_ephemeral_keys_list() -> Result<Vec<EphemeralKeyStatus>, Caterm
 pub async fn pro_ephemeral_key_revoke(id: String) -> Result<bool, CatermError> {
     caterm_core::pro::require_pro()?;
     tokio::task::spawn_blocking(move || {
-        revoke_ephemeral_key(&id).map_err(|e| {
-            CatermError::from(caterm_core::error::IoError::Generic(e))
-        })
+        revoke_ephemeral_key(&id)
     })
     .await
     .map_err(|e| {

@@ -92,21 +92,22 @@ export interface EphemeralKeyRecord {
   id: string;
   name: string;
   publicKey: string;
+  /** Returned only by the create call; CATerm keeps no copy. */
   privateKeyPem: string;
   createdAt: number;
   expiresAt: number;
   ttlSeconds: number;
   commentSignature: string;
-  targetHost?: string;
-  autoRevoke: boolean;
-  isRevoked: boolean;
+  hostId: string;
+  hostLabel: string;
+  loginCommand: string;
 }
 
 export interface CreateEphemeralKeyRequest {
   name: string;
   ttlSeconds: number;
-  targetHost?: string;
-  autoRevoke?: boolean;
+  /** Saved SSH host the key is installed on. */
+  hostId: string;
 }
 
 export interface EphemeralKeyStatus {
@@ -116,8 +117,11 @@ export interface EphemeralKeyStatus {
   remainingSeconds: number;
   isExpired: boolean;
   isRevoked: boolean;
+  /** The key line is, or may still be, in the server's authorized_keys. */
+  onServer: boolean;
   commentSignature: string;
-  targetHost?: string;
+  hostId: string;
+  hostLabel: string;
   createdAtIso: string;
   expiresAtIso: string;
 }

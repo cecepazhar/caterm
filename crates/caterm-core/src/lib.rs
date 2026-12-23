@@ -27,6 +27,7 @@ pub mod backup;
 pub mod clock;
 pub mod crash;
 pub mod db;
+pub mod ephemeral_store;
 pub mod error;
 pub mod feedback;
 pub mod ftp;
