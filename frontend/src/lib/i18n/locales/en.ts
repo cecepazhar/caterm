@@ -1624,6 +1624,12 @@ const en = {
       accountStatus: 'Account Status',
       trialFootnote: 'Includes {{days}}-day free trial · No credit card required'
     },
+    community: {
+      title: 'Bought a serial number? Enter it in CATerm Pro',
+      body: 'This is the Community edition. It does not contain the Pro tools, so a serial number is not used here. Install CATerm Pro and enter the serial there: your vault on this computer stays the same.',
+      serialActive: 'Serial active, for use in CATerm Pro',
+      buyNote: 'Bought on the CATerm website. The serial number is entered in CATerm Pro, not in this edition.'
+    },
     serial: {
       title: 'Activate a serial number',
       placeholder: 'e.g. CATM99-XXXXXX-X',

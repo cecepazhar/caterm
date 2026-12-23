@@ -54,6 +54,8 @@
 
   // ---- CATerm Pro serial (Pro & License tab) -----------------------------------------------
   const pro = getPro();
+  // Community does not contain the Pro tools, so it takes no serial: it points to the Pro app.
+  const community = $derived(pro.isCommunityEdition);
   // HOLD(serial-v1): account sign-in dialog, device list and device-limit dialog.
   // let showProLogin = $state(false);
   // let proDevices = $state<ProDevice[] | null>(null);
@@ -93,7 +95,7 @@
     if (!status?.licenseKeyMasked) return null;
     if (!status.keyConfigured) return { tone: 'amber', text: t('pro.account.stateKeyMissing') };
     const ent = status.entitlement;
-    if (ent.state === 'valid') return { tone: 'emerald', text: t('pro.serial.stateActive') };
+    if (ent.state === 'valid') return { tone: 'emerald', text: community ? t('pro.community.serialActive') : t('pro.serial.stateActive') };
     if (ent.state === 'expired' || ent.state === 'revalidationRequired') return { tone: 'amber', text: t('pro.renewal.state') };
     return { tone: 'rose', text: t('pro.serial.stateInactive') };
   });
@@ -576,6 +578,18 @@
   }
 </script>
 
+{#snippet communityNotice()}
+  <div class="{SUBCARD} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="min-w-0">
+      <p class="text-sm font-semibold text-neutral-900 dark:text-white">{t('pro.community.title')}</p>
+      <p class="{MUTED} text-xs mt-0.5">{t('pro.community.body')}</p>
+    </div>
+    <Button type="button" onclick={() => openExternalUrl(pricingUrl())} variant="primary" size="sm" class="shrink-0">
+      {t('pro.gate.communityCta')}
+    </Button>
+  </div>
+{/snippet}
+
 <div class="max-w-5xl mx-auto space-y-6">
   <PageHeader
     icon={['M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z', 'M15 12a3 3 0 11-6 0 3 3 0 016 0z']}
@@ -638,7 +652,9 @@
     </Card>
 
     <!-- License Key Activation (moved to Profile, next to PRO feature) -->
-    {#if !pro.isPro}
+    {#if community}
+      {@render communityNotice()}
+    {:else if !pro.isPro}
       <div class="{SUBCARD} space-y-4">
         <div>
           <p class="text-sm font-semibold text-neutral-900 dark:text-white">{t('pro.serial.title')}</p>
@@ -669,7 +685,7 @@
     {/if}
 
     <!-- License key active on this device (no account): free the slot to move to another computer -->
-    {#if pro.isPro && !pro.status?.signedIn}
+    {#if pro.isPro && !pro.status?.signedIn && !community}
       <div class="{SUBCARD} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="min-w-0">
           <p class="text-sm font-semibold text-neutral-900 dark:text-white">{t('pro.account.keyActiveTitle')}</p>
@@ -825,7 +841,12 @@
         <p class="{MUTED} text-sm mt-1">{t('settings.subscription.subtitle')}</p>
       </div>
 
-      <!-- Serial number on this device (serial-only v2.1.50) -->
+      {#if community}
+        {@render communityNotice()}
+      {/if}
+
+      <!-- Serial number on this device (serial-only v2.1.50). Also in Community, so a serial
+           activated earlier can still be released. -->
       {#if pro.status?.licenseKeyMasked}
         {@const ent = pro.status.entitlement}
         <div class="{SUBCARD} space-y-2">
@@ -938,7 +959,7 @@
       {/if}
       -->
 
-      {#if pro.isPro}
+      {#if pro.isPro && !community}
         <!-- Active Pro / Lifetime Billing Overview (No need to show upgrade pricing cards) -->
         <div class="rounded-xl border border-sky-500/40 bg-linear-to-br from-sky-500/10 via-neutral-50 dark:via-neutral-900/60 to-transparent p-6 space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-neutral-200 dark:border-neutral-800">
@@ -1059,7 +1080,7 @@
               -->
 
               <!-- License key input (Model A: offline HWID activation) -->
-              {#if !pro.isPro}
+              {#if !community}
                 <div class="mt-3 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/40 p-3 space-y-2">
                   <p class="text-xs font-medium text-neutral-700 dark:text-neutral-300">
                     {t('settings.subscription.enterLicenseKey')}
@@ -1131,7 +1152,7 @@
 
             <p class="text-[11px] text-neutral-500">{t('settings.subscription.gatewayNote', { gateway: PRO_PRICING.gateway[currency] })}</p>
             -->
-            <p class="text-[11px] text-neutral-500">{t('settings.subscription.buyNote')}</p>
+            <p class="text-[11px] text-neutral-500">{community ? t('pro.community.buyNote') : t('settings.subscription.buyNote')}</p>
 
             <ul class="space-y-1.5 text-xs text-neutral-700 dark:text-neutral-300">
               {#each proFeatures as feature (feature)}
@@ -1142,7 +1163,7 @@
               {/each}
             </ul>
 
-            {#if !pro.isPro}
+            {#if !pro.status?.licenseKeyMasked || !community}
               <Button
                 type="button"
                 onclick={() => openExternalUrl(pricingUrl())}

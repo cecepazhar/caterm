@@ -1625,6 +1625,12 @@ const id: Dictionary = {
       accountStatus: 'Status Akun',
       trialFootnote: 'Termasuk {{days}} hari uji coba gratis · Tanpa kartu kredit'
     },
+    community: {
+      title: 'Sudah punya serial? Masukkan di CATerm Pro',
+      body: 'Ini edisi Community. Alat Pro tidak ada di dalamnya, jadi serial tidak dipakai di sini. Pasang CATerm Pro lalu masukkan serial di sana: vault di komputer ini tetap sama.',
+      serialActive: 'Serial aktif, dipakai di CATerm Pro',
+      buyNote: 'Dibeli di website CATerm. Serial number dimasukkan di CATerm Pro, bukan di edisi ini.'
+    },
     serial: {
       title: 'Aktivasi serial number',
       placeholder: 'mis. CATM99-XXXXXX-X',

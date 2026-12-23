@@ -73,7 +73,7 @@
         <span>{t('ui.ambient.proOnlyBefore')} <strong>PRO Founder Edition</strong>{t('ui.ambient.proOnlyAfter')}</span>
       </div>
       <a href="/settings?tab=subscription" class="shrink-0 px-3 py-1.5 font-bold rounded-lg bg-amber-500 hover:bg-amber-400 text-neutral-950 transition-colors text-center">
-        Aktivasi Lisensi Disini →
+        {pro.isCommunityEdition ? t('pro.gate.communityCta') : 'Aktivasi Lisensi Disini →'}
       </a>
     </div>
   {/if}
