@@ -52,5 +52,5 @@
 - [ ] macOS `.dmg` belum dibangun/diuji; Android masih Beta.
 - [ ] Cloud Sync, Team Space, login akun, trial = ditahan (`HOLD(serial-v1)`), v2.1.50 menjual serial saja.
 - [ ] Uji aplikasi desktop v2.1.50: layar kunci tanpa login, Settings → Pro & Lisensi, aktivasi serial uji baru, splash.
-- [x] `SHA256SUMS.txt` kini dibuat otomatis oleh job `checksums` di `release.yml` dan diunggah ke GitHub Release; file lama (v2.1.18) di root dihapus (20 Des 2026).
+- [x] `SHA256SUMS.txt` kini dibuat otomatis oleh workflow rilis di repo privat dan diunggah ke GitHub Release; file lama (v2.1.18) di root dihapus (20 Des 2026).
 - [x] Arch test `splash_ready`/`splash_step` (build.rs COMMANDS) gagal sejak commit `9bc5669` — diperbaiki 20 Des 2026 (COMMANDS + izin ACL); uji visual splash di aplikasi belum.

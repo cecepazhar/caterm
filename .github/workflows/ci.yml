@@ -18,8 +18,6 @@ on:
       - '.gitignore'
       - 'LICENSE'
   workflow_dispatch:
-  # Lets release.yml run the full CI suite on the tagged commit before packaging.
-  workflow_call:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -55,6 +53,9 @@ jobs:
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
+      # tauri::generate_context! needs the folder to exist; these jobs do not need the real UI.
+      - run: mkdir -p frontend/build && touch frontend/build/index.html
+        shell: bash
       - run: cargo clippy --workspace --all-targets -- -D warnings
 
   test:
@@ -63,6 +64,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    # Some terminal tests hang on Windows development machines; never wait the default 6 hours.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Install Tauri Linux deps
@@ -73,6 +76,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@nextest
+      # tauri::generate_context! needs the folder to exist; these jobs do not need the real UI.
+      - run: mkdir -p frontend/build && touch frontend/build/index.html
+        shell: bash
       - run: cargo nextest run --workspace
       - run: cargo test --doc --workspace
       - name: test --release (Stable pillar gate)
@@ -120,6 +126,7 @@ jobs:
           node-version-file: frontend/.nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - run: bash scripts/setup-caui.sh
       - run: npm ci
         working-directory: frontend
       - run: npm run build
@@ -138,6 +145,9 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libsoup-3.0-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      # tauri::generate_context! needs the folder to exist; these jobs do not need the real UI.
+      - run: mkdir -p frontend/build && touch frontend/build/index.html
+        shell: bash
       - run: bash scripts/bench.sh
       - run: bash scripts/budget-check.sh
 
@@ -146,7 +156,18 @@ jobs:
     steps:
       - uses: dtolnay/rust-toolchain@stable
       - name: clone this exact ref into a fresh directory
-        run: git clone --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}" clean-clone
+        env:
+          REF: ${{ github.head_ref || github.ref_name }}
+        run: git clone --depth 1 --branch "$REF" "https://github.com/$GITHUB_REPOSITORY" clean-clone
+      - name: Install Tauri Linux deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libsoup-3.0-dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: clean-clone/frontend/.nvmrc
+      - run: bash scripts/setup-caui.sh && cd frontend && npm ci && npm run build
+        working-directory: clean-clone
       - run: cargo build --workspace
         working-directory: clean-clone
 

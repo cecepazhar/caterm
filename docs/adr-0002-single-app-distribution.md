@@ -25,13 +25,13 @@ Pengguna v2.1.49 ke bawah hanya mengecek dua alamat lama:
 - `https://caterm.fathforce.com/api/releases/caterm/latest.json`
 - `https://github.com/cecepazhar/caterm/releases/latest/download/latest.json`
 
-Karena itu, **mulai v2.1.50 kedua alamat lama harus menyajikan manifest aplikasi resmi yang sama**, ditandatangani dengan kunci updater yang sama. Tanpa ini, pengguna lama tidak menerima update, atau mendapat aplikasi yang tidak bisa memakai serial. Build Community tidak boleh terbit di alamat mana pun.
+Karena itu, **mulai v2.1.50 kedua alamat lama harus menyajikan manifest aplikasi resmi yang sama**, ditandatangani dengan kunci updater yang sama. Cara termudah: kedua alamat di server mengalihkan (302) ke `latest.json` di GitHub Releases, sehingga isinya tidak bisa berbeda. Tanpa ini, pengguna lama tidak menerima update, atau mendapat aplikasi yang tidak bisa memakai serial. Build Community tidak boleh terbit di alamat mana pun.
 
 ## Konsekuensi
 
 - Installer resmi memuat kode Pro yang tidak berlisensi MIT, termasuk bagi pengguna gratis. EULA dan halaman unduhan harus mengatakannya.
 - Kode Pro ada di komputer semua orang. `require_pro()` bisa dibobol dengan mengubah binary. Risiko ini diterima; obfuscation atau anti-debug tidak ditambahkan tanpa keputusan pemilik.
-- Workflow rilis di repo ini masih membangun Community. Workflow itu tidak boleh dipakai untuk v2.1.50 dan seterusnya sampai diganti dengan rilis dari repo privat.
+- Rilis dibangun oleh workflow di repo privat. Hasilnya menjadi draf di GitHub Releases repo ini, dan baru terbit setelah pemilik menekan Publish. Repo ini tidak punya workflow rilis, jadi tag di sini tidak menerbitkan apa pun.
 - Orang yang membangun sendiri dari repo ini memakai config dengan alamat lama, jadi tombol update akan menawarkan aplikasi resmi. Mereka perlu mengganti atau menghapus `plugins.updater.endpoints` bila tidak menginginkannya.
 - Petunjuk "pasang aplikasi CATerm resmi" di Settings dan ProGate hanya tampil di build Community.
 

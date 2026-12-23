@@ -17,6 +17,7 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan proy
 - **Build Community dari kode publik tidak meminta serial.** Form aktivasi di Settings diganti petunjuk ke aplikasi CATerm resmi. Serial yang sudah pernah diaktifkan di perangkat ini tetap bisa dilepas.
 - **Ephemeral SSH Keys (Pro) disembunyikan** (`HOLD(ephemeral-keys)`). Versi lama membuat kunci yang tidak bisa dipakai login. Penggantinya memasang dan mencabut kunci di server lewat SSH, dan baru ditampilkan setelah lulus uji di server OpenSSH nyata.
 - **Kode CATerm Pro pindah ke repo privat.** Security Suite (11 command), diagnostik jaringan (9 command `run_*`), dan Directory Sync (5 command) kini plugin Tauri `caterm-pro` milik aplikasi Pro. Repo ini membangun CATerm Community, dan fitur Cargo `pro`/`community` dihapus. Lihat `docs/adr-0001-pro-extension-point.md`.
+- **Rilis dibangun dari repo privat.** `release.yml` dan `build-macos.yml` dihapus dari repo ini; tag `v*` di sini tidak lagi menerbitkan build. CI kini menyiapkan CAUI lewat `scripts/setup-caui.sh`, yang sebelumnya terlewat.
 
 ### Added
 - Pesan "Lisensi perlu diperpanjang" (Settings dan ProGate) bila token habis saat offline, tombol **Perpanjang sekarang**, dan tanggal token berikutnya habis.
