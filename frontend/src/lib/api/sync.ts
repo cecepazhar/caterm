@@ -32,12 +32,19 @@ export interface WatchHandle {
   id: string;
 }
 
+export interface WatchFailure {
+  path: string;
+  error: string;
+}
+
 export interface WatchInfo {
   id: string;
   host_id: string;
   local_dir: string;
   remote_dir: string;
   is_active: boolean;
+  /** Files whose last upload failed; an entry goes away once that file uploads. */
+  failures: WatchFailure[];
 }
 
 export function planSync(

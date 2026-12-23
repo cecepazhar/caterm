@@ -7,12 +7,11 @@
     executeSync,
     startWatch,
     stopWatch,
-    listWatches,
     type SyncDirection,
     type SyncPlan,
-    type SyncStats,
-    type WatchInfo
+    type SyncStats
   } from '$lib/api/sync';
+  import { getWatches, refreshWatches } from '$lib/stores/directoryWatches.svelte';
 
   let {
     hostId,
@@ -43,7 +42,7 @@
   let activeTab = $state<'upload' | 'download' | 'conflicts'>('upload');
 
   // File watcher state
-  let watches = $state<WatchInfo[]>([]);
+  const watches = $derived(getWatches());
   let isStartingWatch = $state(false);
   let watchError = $state('');
 
@@ -61,14 +60,6 @@
   function formatMtime(secs: number): string {
     if (!secs) return '-';
     return new Date(secs * 1000).toLocaleString(intlLocale());
-  }
-
-  async function refreshWatches() {
-    try {
-      watches = await listWatches();
-    } catch (e: any) {
-      console.error('Failed to list watches:', e);
-    }
   }
 
   onMount(() => {
@@ -472,7 +463,8 @@
         {:else}
           <div class="divide-y divide-neutral-200 dark:divide-slate-800 border border-neutral-200 dark:border-slate-800 rounded bg-white dark:bg-slate-900 overflow-hidden font-mono text-[11px]">
             {#each watches as w}
-              <div class="p-2.5 flex items-center justify-between gap-3">
+              <div class="p-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-3">
                 <div class="space-y-0.5 truncate">
                   <div class="flex items-center gap-2">
                     <span class={`inline-block w-2 h-2 rounded-full ${w.is_active ? 'bg-emerald-500 animate-pulse' : 'bg-neutral-400'}`}></span>
@@ -499,6 +491,18 @@
                     {t('dirSync.stop')}
                   </Button>
                 {/if}
+              </div>
+              {#if w.failures.length > 0}
+                <div role="alert" class="p-2 space-y-1 rounded font-sans bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400">
+                  <p class="font-semibold">{t('dirSync.failedUploads', { count: w.failures.length })}</p>
+                  <ul class="max-h-32 overflow-y-auto space-y-0.5 break-all">
+                    {#each w.failures as f (f.path)}
+                      <li><span class="font-mono">{f.path}</span>: {f.error}</li>
+                    {/each}
+                  </ul>
+                  <p>{t('dirSync.failedUploadsHint')}</p>
+                </div>
+              {/if}
               </div>
             {/each}
           </div>

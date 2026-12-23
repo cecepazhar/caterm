@@ -847,7 +847,12 @@ const id: Dictionary = {
     stopped: 'Berhenti',
     local: 'Lokal: {{path}}',
     remote: 'Remote: {{path}}',
-    stop: 'Hentikan'
+    stop: 'Hentikan',
+    failedUploads: 'Gagal diunggah: {{count}} file',
+    failedUploads_plural: 'Gagal diunggah: {{count}} file',
+    failedUploadsHint: 'Pemantau mencoba lagi saat file berubah. Untuk mengunggah sekarang, pakai Pratinjau Selisih lalu Jalankan Sinkronisasi.',
+    watchUploadFailed: 'Pemantau gagal mengunggah {{path}}: {{error}}',
+    watchUploadsFailed: 'Pemantau gagal mengunggah {{count}} file. Lihat rinciannya di Sinkronisasi Direktori.'
   },
   feedback: {
     closeDialog: 'Tutup dialog Masukan',

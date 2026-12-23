@@ -54,6 +54,14 @@ pub struct SftpProgressPayload {
     pub speed_bps: u64,
 }
 
+/// `LIBSSH2_ERROR_FILE`: what `ssh2` returns from `readdir` after the last entry.
+const END_OF_DIR: ssh2::ErrorCode = ssh2::ErrorCode::Session(-16);
+
+/// `LIBSSH2_FX_NO_SUCH_FILE` or `LIBSSH2_FX_NO_SUCH_PATH`.
+fn is_missing(code: ssh2::ErrorCode) -> bool {
+    matches!(code, ssh2::ErrorCode::SFTP(2 | 10))
+}
+
 fn sftp_err(message: String) -> CatermError {
     CatermError::Sftp(SftpError::Generic(message))
 }
@@ -89,7 +97,13 @@ pub fn list_remote_dir(
             .map_err(|e| sftp_err(format!("Failed to open remote dir {path}: {e}")))?;
 
         let mut entries = Vec::new();
-        while let Ok((p, stat)) = dir.readdir() {
+        loop {
+            let (p, stat) = match dir.readdir() {
+                Ok(entry) => entry,
+                Err(e) if e.code() == END_OF_DIR => break,
+                // Never return the part read so far as if it were the whole directory.
+                Err(e) => return Err(sftp_err(format!("Failed to read remote dir {path}: {e}"))),
+            };
             let file_name = match p.file_name() {
                 Some(n) => n.to_string_lossy().to_string(),
                 None => continue,
@@ -126,6 +140,19 @@ pub fn list_remote_dir(
         });
 
         Ok(entries)
+    })
+}
+
+/// `false` only when the server says the path does not exist; any other failure is an error.
+pub fn remote_exists(host_id: &str, remote_path: &str) -> Result<bool, CatermError> {
+    let path = remote_path.to_string();
+
+    crate::ssh::with_exec_session(host_id, move |sess| {
+        match open_sftp(sess)?.stat(Path::new(&path)) {
+            Ok(_) => Ok(true),
+            Err(e) if is_missing(e.code()) => Ok(false),
+            Err(e) => Err(sftp_err(format!("Failed to stat remote path {path}: {e}"))),
+        }
     })
 }
 
@@ -1204,8 +1231,17 @@ mod tests {
         assert!(delete_remote_file("", "/tmp/x", false, false).is_err());
         assert!(chmod_remote_file("", "/tmp/x", 0o755).is_err());
         assert!(stat_remote("", "/tmp/x").is_err());
+        assert!(remote_exists("", "/tmp/x").is_err());
         assert!(compress_remote("", "/tmp", vec!["a".into()], "out.tar.gz").is_err());
         assert!(extract_remote("", "/tmp/out.tar.gz", "/tmp/dest").is_err());
+    }
+
+    #[test]
+    fn only_no_such_file_counts_as_missing() {
+        assert!(is_missing(ssh2::ErrorCode::SFTP(2)));
+        assert!(is_missing(ssh2::ErrorCode::SFTP(10)));
+        assert!(!is_missing(ssh2::ErrorCode::SFTP(3)), "permission denied");
+        assert!(!is_missing(ssh2::ErrorCode::Session(-13)), "link dropped");
     }
 
     #[test]

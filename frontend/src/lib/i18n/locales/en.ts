@@ -846,7 +846,12 @@ const en = {
     stopped: 'Stopped',
     local: 'Local: {{path}}',
     remote: 'Remote: {{path}}',
-    stop: 'Stop'
+    stop: 'Stop',
+    failedUploads: 'Not uploaded: {{count}} file',
+    failedUploads_plural: 'Not uploaded: {{count}} files',
+    failedUploadsHint: 'The watcher tries again when the file changes. To upload now, use Preview Diff, then Execute Sync.',
+    watchUploadFailed: 'Live watcher could not upload {{path}}: {{error}}',
+    watchUploadsFailed: 'Live watcher could not upload {{count}} files. See Directory Sync for details.'
   },
   feedback: {
     closeDialog: 'Close Feedback dialog',
