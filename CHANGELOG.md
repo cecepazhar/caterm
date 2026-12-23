@@ -21,6 +21,9 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan proy
 
 ### Fixed
 - **Security Suite Pro tidak bisa dipakai:** 11 command `pro_*` (Blast Shield, Paste Sentinel, Laptop Posture, Integrity Tripwire, Ephemeral Keys, Jump Proxy, Docker Probe, Session Audit) terdaftar di handler tetapi tidak punya izin ACL, sehingga ditolak "not allowed by ACL". Kini izinnya ada di plugin `caterm-pro`.
+- **Alat jaringan & keamanan Pro tidak lagi menampilkan angka karangan.** Nilai yang tidak terukur tampil sebagai "tidak terukur" atau pesan gagal, bukan angka bawaan. Audit TLS membaca sertifikat asli server (termasuk yang kedaluwarsa dan self-signed) dan menghitung sisa hari dari `notAfter`.
+- Audit keamanan, benchmark, speed test, bufferbloat, MTU, matriks latensi, subnet sweep, watchdog, jump host, Docker probe, Laptop Posture, dan Integrity Tripwire hanya melaporkan hasil yang benar-benar diamati. Uji egress port 445/3306/5432/6379 kini ditandai dilewati karena tidak ada server ujinya.
+- **Paste Sentinel (Pro) tidak lagi menutup aplikasi** saat rahasia yang terdeteksi memuat huruf non-ASCII, misalnya `é` di password dalam URL.
 - **Daftar folder SFTP tidak lagi terpotong diam-diam:** bila koneksi putus saat folder dibaca, aplikasi menampilkan error, bukan sebagian isi folder.
 - **Splash:** `splash_ready` / `splash_step` diizinkan ACL (sejak v2.1.49 ditolak diam-diam).
 
