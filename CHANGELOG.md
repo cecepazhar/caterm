@@ -23,6 +23,7 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan proy
 
 ### Fixed
 - **Security Suite Pro tidak bisa dipakai:** 11 command `pro_*` (Blast Shield, Paste Sentinel, Laptop Posture, Integrity Tripwire, Ephemeral Keys, Jump Proxy, Docker Probe, Session Audit) terdaftar di handler tetapi tidak punya izin ACL, sehingga ditolak "not allowed by ACL". Kini izinnya ada di plugin `caterm-pro`.
+- **Login dengan kunci SSH di Windows:** kunci dari vault membuat koneksi macet tanpa akhir, dan kunci Ed25519 tidak didukung. Penyebabnya backend WinCNG di `libssh2`; kini memakai OpenSSL seperti di OS lain. Host yang sudah dikenal tetap dicocokkan dengan jenis host key yang tersimpan.
 - **Alat jaringan & keamanan Pro tidak lagi menampilkan angka karangan.** Nilai yang tidak terukur tampil sebagai "tidak terukur" atau pesan gagal, bukan angka bawaan. Audit TLS membaca sertifikat asli server (termasuk yang kedaluwarsa dan self-signed) dan menghitung sisa hari dari `notAfter`.
 - Audit keamanan, benchmark, speed test, bufferbloat, MTU, matriks latensi, subnet sweep, watchdog, jump host, Docker probe, Laptop Posture, dan Integrity Tripwire hanya melaporkan hasil yang benar-benar diamati. Uji egress port 445/3306/5432/6379 kini ditandai dilewati karena tidak ada server ujinya.
 - **Paste Sentinel (Pro) tidak lagi menutup aplikasi** saat rahasia yang terdeteksi memuat huruf non-ASCII, misalnya `é` di password dalam URL.
