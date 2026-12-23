@@ -21,11 +21,14 @@
     type LaptopPostureReport,
     type BaselineFileRecord,
     type IntegrityTripwireReport,
+    type EphemeralKeyRecord,
     type EphemeralKeyStatus,
     type JumpChainConfig,
     type JumpChainProbeResult,
     type DockerProbeReport
   } from '$lib/api/proSecurity';
+  import { save } from '@tauri-apps/plugin-dialog';
+  import { writeTextFile } from '@tauri-apps/plugin-fs';
   import { listHosts, type HostRecord } from '$lib/api/hosts';
   import { saveInvestigation } from '$lib/api/investigations';
   import { showToast } from '$lib/stores/uiNotifications.svelte';
@@ -65,8 +68,10 @@ import ProGate from '$lib/components/ProGate.svelte';
   // Batch 2 Inputs
   let ephKeyName = $state('Deploy Ephemeral Key');
   let ephKeyTtl = $state<number>(7200);
-  let ephTargetHost = $state('');
-  let newGeneratedPubkey = $state<string | null>(null);
+  let ephHostId = $state('');
+  let newEphemeralKey = $state<EphemeralKeyRecord | null>(null);
+  let revokingKeyId = $state<string | null>(null);
+  const sshHosts = $derived(hosts.filter((h) => !h.protocol || h.protocol === 'ssh' || h.protocol === 'scp'));
 
   let jumpTargetHost = $state('');
   let jumpTargetPort = $state<number>(22);
@@ -198,36 +203,68 @@ import ProGate from '$lib/components/ProGate.svelte';
     try {
       ephemeralKeys = await listEphemeralKeys();
     } catch (e) {
-      console.error(e);
+      showToast(t('security.ephemeralListFailed', { error: errorText(e) }), 'error');
+    }
+  }
+
+  function openEphemeralTab() {
+    activeTab = 'ephemeral';
+    if (!sshHosts.some((h) => h.id === ephHostId)) {
+      ephHostId = (sshHosts.find((h) => h.id === selectedHostId) ?? sshHosts[0])?.id ?? '';
+    }
+    loadEphemeralKeys();
+  }
+
+  async function copyText(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(t('security.copied'), 'success');
+    } catch (e) {
+      showToast(errorText(e), 'error');
+    }
+  }
+
+  async function savePrivateKey(key: EphemeralKeyRecord) {
+    try {
+      const path = await save({ defaultPath: 'caterm-key' });
+      if (!path) return;
+      await writeTextFile(path, key.privateKeyPem);
+      showToast(t('security.privateKeySaved'), 'success');
+    } catch (e) {
+      showToast(t('security.privateKeySaveFailed', { error: errorText(e) }), 'error');
     }
   }
 
   async function handleGenerateEphemeralKey() {
     isGeneratingEphemeral = true;
+    newEphemeralKey = null;
     try {
       const rec = await createEphemeralKey({
         name: ephKeyName,
         ttlSeconds: Number(ephKeyTtl),
-        targetHost: ephTargetHost,
-        autoRevoke: true
+        hostId: ephHostId
       });
-      newGeneratedPubkey = rec.publicKey;
-      await loadEphemeralKeys();
-      showToast(t('security.ephemeralKeyCreated', { ttl: ephKeyTtl / 3600 }), 'success');
+      newEphemeralKey = rec;
+      showToast(t('security.ephemeralKeyCreated', { host: rec.hostLabel }), 'success');
     } catch (e) {
       showToast(t('security.ephemeralKeyFailed', { error: errorText(e) }), 'error');
     } finally {
       isGeneratingEphemeral = false;
+      await loadEphemeralKeys();
     }
   }
 
   async function handleRevokeEphemeralKey(id: string) {
+    revokingKeyId = id;
     try {
       await revokeEphemeralKey(id);
-      await loadEphemeralKeys();
+      if (newEphemeralKey?.id === id) newEphemeralKey = null;
       showToast(t('security.ephemeralKeyRevoked'), 'success');
     } catch (e) {
       showToast(t('security.revokeFailed', { error: errorText(e) }), 'error');
+    } finally {
+      revokingKeyId = null;
+      await loadEphemeralKeys();
     }
   }
 
@@ -447,16 +484,19 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
       <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
       <span>{t('security.tabTripwire')}</span>
     </Button>
+    <!-- HOLD(ephemeral-keys): hidden until the round trip on a real OpenSSH server has passed
+         (`real_server_round_trip` in the caterm-pro plugin). It edits authorized_keys on servers.
     <Button
       variant={activeTab === 'ephemeral' ? 'primary' : 'ghost'}
       size="sm"
-      onclick={() => { activeTab = 'ephemeral'; loadEphemeralKeys(); }}
+      onclick={openEphemeralTab}
       class="h-8 px-3 rounded-lg text-xs shrink-0 flex items-center gap-1.5 {activeTab === 'ephemeral' ? 'font-bold' : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-white'}"
     >
       <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
       <span>{t('security.tabEphemeral')}</span>
       <Badge variant="neutral" size="xs">PRO</Badge>
     </Button>
+    -->
     <Button
       variant={activeTab === 'jumpchain' ? 'primary' : 'ghost'}
       size="sm"
@@ -885,7 +925,7 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
     </div>
   {/if}
 
-  <!-- TAB 7: EPHEMERAL KEYS -->
+  <!-- TAB 7: EPHEMERAL KEYS. HOLD(ephemeral-keys): no button opens it, see the tab bar. -->
   {#if activeTab === 'ephemeral'}
     <div class="space-y-6">
       <ProGate title="Ephemeral SSH Keys Pro" description={t('ui.security.ephemeralDesc')}>
@@ -926,12 +966,18 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
           </div>
           <div>
             <label for="eph-key-target" class="text-[11px] font-semibold text-neutral-400 block mb-1">{t('security.ephemeralTarget')}</label>
-            <Input
+            <select
               id="eph-key-target"
-              bind:value={ephTargetHost}
-              placeholder="prod-db.internal"
-              size="md"
-            />
+              bind:value={ephHostId}
+              class="w-full h-9 px-3 text-xs rounded-xl bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-900 dark:text-white focus:outline-hidden"
+            >
+              {#if sshHosts.length === 0}
+                <option value="">{t('security.noSshHosts')}</option>
+              {/if}
+              {#each sshHosts as h (h.id)}
+                <option value={h.id}>{h.label}</option>
+              {/each}
+            </select>
           </div>
         </div>
 
@@ -939,32 +985,32 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
           <Button
             variant="primary"
             onclick={handleGenerateEphemeralKey}
-            disabled={isGeneratingEphemeral}
+            disabled={isGeneratingEphemeral || !ephHostId || !ephKeyName.trim()}
             loading={isGeneratingEphemeral}
             class="h-9 px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs"
           >
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-2-2l2 2"/><path d="M15.5 8.5l-4-4a2.828 2.828 0 00-4 4l1.5 1.5L2 17v5h5l7-7 1.5 1.5a2.828 2.828 0 004-4l-4-4z"/></svg>
-            <span>{t('security.generateEphemeralKey')}</span>
+            <span>{t('security.generateKey')}</span>
           </Button>
         </div>
 
-        {#if newGeneratedPubkey}
-          <div class="p-4 rounded-xl border border-sky-500/30 bg-sky-500/10 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-sky-400">{t('security.keyGenerated')}</span>
-              <Button
-                variant="secondary"
-                size="sm"
-                class="h-7 text-xs"
-                onclick={() => {
-                  navigator.clipboard.writeText(newGeneratedPubkey || '');
-                  showToast(t('security.pubkeyCopied'), 'success');
-                }}
-              >
-                {t('security.copyPubkey')}
-              </Button>
+        {#if newEphemeralKey}
+          {@const created = newEphemeralKey}
+          <div class="p-4 rounded-xl border border-sky-500/30 bg-sky-500/10 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-sky-600 dark:text-sky-400">{t('security.privateKeyOnce', { host: created.hostLabel })}</span>
+              <div class="flex gap-2">
+                <Button variant="primary" size="sm" class="h-7 text-xs" onclick={() => savePrivateKey(created)}>{t('security.savePrivateKey')}</Button>
+                <Button variant="secondary" size="sm" class="h-7 text-xs" onclick={() => copyText(created.privateKeyPem)}>{t('security.copyPrivateKey')}</Button>
+                <Button variant="ghost" size="sm" class="h-7 text-xs" onclick={() => (newEphemeralKey = null)}>{t('security.hidePrivateKey')}</Button>
+              </div>
             </div>
-            <pre class="font-mono text-[11px] p-2 rounded bg-neutral-900/80 text-neutral-300 overflow-x-auto whitespace-pre-wrap">{newGeneratedPubkey}</pre>
+            <pre class="font-mono text-[11px] p-2 rounded bg-neutral-900/80 text-neutral-300 overflow-x-auto">{created.privateKeyPem}</pre>
+            <div class="flex items-center justify-between gap-2">
+              <pre class="flex-1 font-mono text-[11px] p-2 rounded bg-neutral-900/80 text-neutral-300 overflow-x-auto">{created.loginCommand}</pre>
+              <Button variant="secondary" size="sm" class="h-7 text-xs" onclick={() => copyText(created.loginCommand)}>{t('security.copyCommand')}</Button>
+            </div>
+            <p class="text-[11px] text-neutral-500">{t('security.privateKeyHint')}</p>
           </div>
         {/if}
 
@@ -976,25 +1022,35 @@ SSH Hardening Non-Pass: ${securityReport.hardeningChecklist.filter((h) => h.stat
             </div>
           {:else}
             <div class="space-y-2">
-              {#each ephemeralKeys as key}
+              {#each ephemeralKeys as key (key.id)}
                 <div class="p-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/40 flex items-center justify-between text-xs">
                   <div class="space-y-1">
                     <div class="flex items-center gap-2">
                       <span class="font-bold text-neutral-900 dark:text-white">{key.name}</span>
                       <Badge variant={key.isExpired || key.isRevoked ? 'danger' : 'neutral'} size="xs">
-                        {key.isRevoked ? 'REVOKED' : key.isExpired ? 'EXPIRED' : `ACTIVE (${Math.round(key.remainingSeconds / 60)}m left)`}
+                        {key.isRevoked
+                          ? t('security.keyRevoked')
+                          : key.isExpired
+                            ? t('security.keyExpired')
+                            : t('security.keyActive', { minutes: Math.ceil(key.remainingSeconds / 60) })}
                       </Badge>
+                      <span class="text-neutral-500">{key.hostLabel}</span>
                     </div>
                     <div class="font-mono text-[11px] text-neutral-400 truncate max-w-lg">{key.commentSignature}</div>
+                    {#if key.isExpired && key.onServer}
+                      <div class="text-[11px] text-amber-600 dark:text-amber-400">{t('security.expiredLineLeft')}</div>
+                    {/if}
                   </div>
-                  {#if !key.isRevoked && !key.isExpired}
+                  {#if key.onServer}
                     <Button
                       variant="danger"
                       size="sm"
                       class="h-7 text-xs"
+                      disabled={revokingKeyId !== null}
+                      loading={revokingKeyId === key.id}
                       onclick={() => handleRevokeEphemeralKey(key.id)}
                     >
-                      {t('security.markRevoked')}
+                      {t('security.removeFromServer')}
                     </Button>
                   {/if}
                 </div>

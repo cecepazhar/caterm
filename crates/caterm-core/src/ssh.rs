@@ -298,6 +298,25 @@ fn open_authenticated_session_hops(
     host_id: &str,
     hops: u8,
 ) -> Result<(ssh2::Session, HostRecord), CatermError> {
+    let (sess, host, secret) = open_verified_session(host_id, hops)?;
+    authenticate(&sess, &host, secret)?;
+
+    if !sess.authenticated() {
+        return Err(invalid(format!(
+            "Authentication failed for user {}",
+            host.username
+        )));
+    }
+
+    Ok((sess, host))
+}
+
+/// Everything up to, but not including, user authentication. Returns the host's stored secret
+/// for the caller to authenticate with.
+fn open_verified_session(
+    host_id: &str,
+    hops: u8,
+) -> Result<(ssh2::Session, HostRecord, Option<String>), CatermError> {
     require_non_empty("host_id", host_id)?;
 
     let (host, secret) = crate::store::load_host_for_connect(host_id)?;
@@ -343,16 +362,57 @@ fn open_authenticated_session_hops(
         .map_err(|e| invalid(format!("SSH handshake failed: {e}")))?;
 
     verify_host_key(&sess, &host, port)?;
-    authenticate(&sess, &host, secret)?;
+    Ok((sess, host, secret))
+}
 
+/// Logs in to `host_id` with only `private_key_pem` on a new connection, then disconnects.
+/// The host's own stored credential is not tried, so `Ok` proves that this key works.
+pub fn verify_key_login(host_id: &str, private_key_pem: &str) -> Result<(), CatermError> {
+    let (sess, host, _) = open_verified_session(host_id, 0)?;
+    sess.set_timeout(20_000);
+    sess.userauth_pubkey_memory(&host.username, None, private_key_pem, None)
+        .map_err(|e| {
+            invalid(format!(
+                "Server '{}' did not accept the key for user {}: {e}",
+                host.label, host.username
+            ))
+        })?;
     if !sess.authenticated() {
         return Err(invalid(format!(
-            "Authentication failed for user {}",
-            host.username
+            "Server '{}' requires another login step besides the key",
+            host.label
         )));
     }
+    let _ = sess.disconnect(None, "key verified", None);
+    Ok(())
+}
 
-    Ok((sess, host))
+/// Runs a POSIX `sh` script on `host_id` and returns its stdout; a non-zero exit is an error
+/// that carries stderr. The script may run twice if a pooled connection dies, so it has to be
+/// safe to repeat.
+pub fn run_script(host_id: &str, script: &str) -> Result<String, CatermError> {
+    use std::io::Read;
+    // The login shell may be fish or csh, so it only gets to start `sh`.
+    let command = format!("sh -c {}", crate::sftp::shell_quote(script));
+    with_exec_session(host_id, |sess| {
+        let fail = |e: &dyn std::fmt::Display| invalid(format!("Remote command failed: {e}"));
+        let mut channel = sess.channel_session().map_err(|e| fail(&e))?;
+        channel.exec(&command).map_err(|e| fail(&e))?;
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        channel.read_to_end(&mut out).map_err(|e| fail(&e))?;
+        channel
+            .stderr()
+            .read_to_end(&mut err)
+            .map_err(|e| fail(&e))?;
+        channel.wait_close().map_err(|e| fail(&e))?;
+        match channel.exit_status().map_err(|e| fail(&e))? {
+            0 => Ok(String::from_utf8_lossy(&out).into_owned()),
+            code => Err(fail(&format!(
+                "exit {code}: {}",
+                String::from_utf8_lossy(&err).trim()
+            ))),
+        }
+    })
 }
 
 /// ProxyJump: authenticates to `jump_id`, opens a `direct-tcpip` channel from it to the target,

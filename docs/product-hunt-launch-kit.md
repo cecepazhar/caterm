@@ -28,7 +28,7 @@
 > - 🛡️ **Zero-Knowledge Local-First Architecture:** Master credentials, private keys, and session history stay on your local disk, encrypted via SQLCipher (AES-256) + Argon2id. Zero telemetry, zero tracking, zero cloud login lock-in.
 > - 🌐 **Unified VFS Storage Explorer:** True dual-pane file management across SFTP, Amazon S3, MinIO, Cloudflare R2, WebDAV, and FTP in one unified interface with transfer resume and background queueing.
 > - ⚡ **DevOps & SRE Diagnostics Lab:** Native, zero-dependency server diagnostics. Run Internet speedtests, QoS bufferbloat grading, Unixbench/sysbench scoring, and Mesh Matrix inter-node latency checks directly from your workstation without installing Python or external runtimes on remote servers.
-> - 🔐 **CATerm Pro, pay once:** the DevOps diagnostics lab, the Security Suite (Blast Shield, Paste Sentinel, ephemeral SSH keys, Docker probe, integrity tripwire) and Directory & Broadcast Sync. One serial number, one device, verified offline — no account, no subscription, no telemetry.
+> - 🔐 **CATerm Pro, pay once:** the DevOps diagnostics lab, the Security Suite (Blast Shield, Paste Sentinel, Docker probe, integrity tripwire) and Directory & Broadcast Sync. One serial number, one device, verified offline — no account, no subscription, no telemetry.
 >
 > The desktop core is 100% free and local. CATerm Pro is a one-time **$29** serial number with free updates for all of 2.x.
 >
