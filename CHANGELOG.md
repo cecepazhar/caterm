@@ -20,10 +20,15 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan proy
 - **Rilis dibangun dari repo privat.** `release.yml` dan `build-macos.yml` dihapus dari repo ini; tag `v*` di sini tidak lagi menerbitkan build. CI kini menyiapkan CAUI lewat `scripts/setup-caui.sh`, yang sebelumnya terlewat.
 
 ### Added
+- **Menu Vault** (sebelum Autentikasi 2FA): menyimpan sandi, API key, akses server, dan catatan rahasia. Mendukung field tambahan, Grup Kerja, tag, favorit, pencarian, pembuat sandi acak, riwayat 5 sandi terakhir, dan peringatan 14 hari sebelum kedaluwarsa.
+- **Minta master password lagi** per item Vault. Diperiksa di backend untuk membuka, menyalin, mengubah, dan menghapus item, serta untuk mengekspor cadangan selama ada item yang dilindungi. Berlaku 5 menit untuk satu item.
+- Rahasia yang disalin dari Vault dihapus dari clipboard setelah 30 detik. Di Windows dan macOS juga tidak masuk riwayat clipboard.
+- Item Vault selalu ikut di cadangan terenkripsi, termasuk di edisi Free.
 - Pesan "Lisensi perlu diperpanjang" (Settings dan ProGate) bila token habis saat offline, tombol **Perpanjang sekarang**, dan tanggal token berikutnya habis.
 - Unit test jendela perpanjangan 7 hari dan sesi akun lama.
 
 ### Fixed
+- **Mengganti master password merusak semua token 2FA.** Rahasia 2FA dienkripsi dengan kunci dari master password lama dan tidak ikut diperbarui, sehingga tampil `------`. Kini memakai kunci acak yang tidak bergantung pada master password; token lama dipindahkan otomatis saat password diganti.
 - **Security Suite Pro tidak bisa dipakai:** 11 command `pro_*` (Blast Shield, Paste Sentinel, Laptop Posture, Integrity Tripwire, Ephemeral Keys, Jump Proxy, Docker Probe, Session Audit) terdaftar di handler tetapi tidak punya izin ACL, sehingga ditolak "not allowed by ACL". Kini izinnya ada di plugin `caterm-pro`.
 - **Tes Koneksi memeriksa identitas server** sebelum mengirim password atau memakai kunci, sama seperti koneksi biasa. Sebelumnya server yang host key-nya berubah tetap menerima password.
 - **Login dengan kunci SSH di Windows:** kunci dari vault membuat koneksi macet tanpa akhir, dan kunci Ed25519 tidak didukung. Penyebabnya backend WinCNG di `libssh2`; kini memakai OpenSSL seperti di OS lain. Host yang sudah dikenal tetap dicocokkan dengan jenis host key yang tersimpan.

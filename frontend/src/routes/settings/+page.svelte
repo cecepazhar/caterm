@@ -3,6 +3,8 @@
   import { page } from '$app/state';
   import { changeMasterPassword, MIN_VAULT_PASSWORD_LEN } from '$lib/api/vault';
   import { exportEncryptedBackup, importEncryptedBackup } from '$lib/api/backup';
+  import { BACKUP_SCOPE, needsReprompt } from '$lib/api/vaultItems';
+  import MasterPasswordPrompt from '$lib/components/MasterPasswordPrompt.svelte';
   import { save } from '@tauri-apps/plugin-dialog';
   import { writeTextFile } from '@tauri-apps/plugin-fs';
   import AiSettingsForm from '$lib/components/AiSettingsForm.svelte';
@@ -457,6 +459,18 @@
   let restoreMsg = $state('');
   let restoreMsgKind = $state<'success' | 'error'>('success');
 
+  let masterPrompt = $state<MasterPasswordPrompt>();
+
+  /** Resolves to null when the user cancels the master password a protected Vault item needs. */
+  async function exportBackup(passphrase: string): Promise<string | null> {
+    try {
+      return await exportEncryptedBackup(passphrase);
+    } catch (err) {
+      if (!needsReprompt(err)) throw err;
+      return (await masterPrompt?.ask(BACKUP_SCOPE)) ? await exportEncryptedBackup(passphrase) : null;
+    }
+  }
+
   async function handleExport(e: Event) {
     e.preventDefault();
     if (backupPassphrase.length < 8) {
@@ -471,7 +485,8 @@
       // whether secrets go into the file, so the message below matches what was written.
       await refreshProStatus();
       const withSecrets = pro.isPro;
-      const b64 = await exportEncryptedBackup(backupPassphrase);
+      const b64 = await exportBackup(backupPassphrase);
+      if (b64 === null) return;
       const defaultName = `caterm-backup-${new Date().toISOString().split('T')[0]}.catb`;
 
       const filePath = await save({
@@ -1580,3 +1595,5 @@
   </Modal>
   -->
 </div>
+
+<MasterPasswordPrompt bind:this={masterPrompt} />

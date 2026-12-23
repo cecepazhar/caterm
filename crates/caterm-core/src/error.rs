@@ -28,7 +28,24 @@ macro_rules! domain_error {
     };
 }
 
-domain_error!(VaultError, "VAULT");
+#[derive(Debug, Error)]
+pub enum VaultError {
+    #[error("{0}")]
+    Generic(String),
+    /// The UI answers this one by asking for the master password (see `vault_items::reprompt`).
+    #[error("this item needs the master password again")]
+    RepromptRequired,
+}
+
+impl VaultError {
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Generic(_) => "CAT-VAULT-000",
+            Self::RepromptRequired => "CAT-VAULT-001",
+        }
+    }
+}
+
 domain_error!(DbError, "DB");
 domain_error!(SshError, "SSH");
 domain_error!(SftpError, "SFTP");
@@ -122,6 +139,7 @@ impl CatermError {
         const PLACEHOLDER: &str = "unclassified error in this domain";
         vec![
             Self::Vault(VaultError::Generic(PLACEHOLDER.into())),
+            Self::Vault(VaultError::RepromptRequired),
             Self::Db(DbError::Generic(PLACEHOLDER.into())),
             Self::Ssh(SshError::Generic(PLACEHOLDER.into())),
             Self::Sftp(SftpError::Generic(PLACEHOLDER.into())),

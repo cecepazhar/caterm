@@ -38,6 +38,13 @@ const COMMANDS: &[&str] = &[
     "save_totp_entry",
     "delete_totp_entry",
     "generate_current_totp",
+    "list_vault_items",
+    "get_vault_item",
+    "save_vault_item",
+    "delete_vault_item",
+    "reveal_vault_secret",
+    "copy_vault_secret",
+    "vault_reprompt",
     // Scheduled Tasks & Automation (REQ-38)
     // HOLD(scheduler): not registered in v2.1.50, see lib.rs.
     // HOLD(scheduler) "list_scheduled_tasks",

@@ -3,7 +3,6 @@
 use crate::db;
 use crate::error::{CatermError, DbError, ValidationError};
 use crate::totp::{generate_totp_at_timestamp, parse_otpauth_uri};
-use crate::vault::get_active_dek;
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
@@ -53,8 +52,6 @@ fn now_sec() -> u64 {
 }
 
 pub fn list_totp_entries() -> Result<Vec<TotpEntryRecord>, CatermError> {
-    let key = get_active_dek()?;
-    let key_hex = hex::encode(key);
     let conn = db::open()?;
     let mut stmt = conn
         .prepare("SELECT id, label, issuer, secret_enc, created_at, updated_at FROM totp_entries ORDER BY label COLLATE NOCASE ASC;")
@@ -79,7 +76,7 @@ pub fn list_totp_entries() -> Result<Vec<TotpEntryRecord>, CatermError> {
         let (id, label, issuer, secret_enc, created_at, updated_at) =
             r.map_err(|e| CatermError::Db(DbError::Generic(e.to_string())))?;
 
-        let (token, remaining_seconds) = match crate::secret::decrypt(&key_hex, &secret_enc) {
+        let (token, remaining_seconds) = match crate::record_key::decrypt_totp(&conn, &secret_enc) {
             Ok(secret) => generate_totp_at_timestamp(&secret, now, 30, 6)
                 .unwrap_or_else(|_| ("------".to_string(), 0)),
             Err(_) => ("------".to_string(), 0),
@@ -103,8 +100,6 @@ pub fn list_totp_entries() -> Result<Vec<TotpEntryRecord>, CatermError> {
 /// Every 2FA entry with its secret. One that cannot be decrypted is returned with an empty
 /// secret, so the caller can report it instead of losing it silently.
 pub fn list_totp_for_backup() -> Result<Vec<TotpBackupRecord>, CatermError> {
-    let key = get_active_dek()?;
-    let key_hex = hex::encode(key);
     let conn = db::open()?;
     let mut stmt = conn
         .prepare("SELECT id, label, issuer, secret_enc FROM totp_entries ORDER BY label COLLATE NOCASE ASC;")
@@ -130,7 +125,7 @@ pub fn list_totp_for_backup() -> Result<Vec<TotpBackupRecord>, CatermError> {
             id,
             label,
             issuer,
-            secret: crate::secret::decrypt(&key_hex, &secret_enc).unwrap_or_default(),
+            secret: crate::record_key::decrypt_totp(&conn, &secret_enc).unwrap_or_default(),
         });
     }
 
@@ -164,8 +159,6 @@ pub fn save_totp_entry(input: TotpEntryInput) -> Result<TotpEntryRecord, CatermE
         )));
     }
 
-    let key = get_active_dek()?;
-    let key_hex = hex::encode(key);
     let conn = db::open()?;
     let now = now_sec() as i64;
     let id = input
@@ -175,7 +168,7 @@ pub fn save_totp_entry(input: TotpEntryInput) -> Result<TotpEntryRecord, CatermE
     let secret_enc = if !raw_secret.is_empty() {
         // Validate base32 secret before encrypting
         crate::totp::decode_base32(&raw_secret)?;
-        crate::secret::encrypt(&key_hex, &raw_secret)?
+        crate::record_key::encrypt(&conn, &raw_secret)?
     } else {
         // If editing without changing secret, preserve existing
         let existing: Option<String> = conn
@@ -204,7 +197,7 @@ pub fn save_totp_entry(input: TotpEntryInput) -> Result<TotpEntryRecord, CatermE
     )
     .map_err(|e| CatermError::Db(DbError::Generic(e.to_string())))?;
 
-    let (token, remaining_seconds) = match crate::secret::decrypt(&key_hex, &secret_enc) {
+    let (token, remaining_seconds) = match crate::record_key::decrypt_totp(&conn, &secret_enc) {
         Ok(secret) => generate_totp_at_timestamp(&secret, now as u64, 30, 6)
             .unwrap_or_else(|_| ("------".to_string(), 0)),
         Err(_) => ("------".to_string(), 0),
@@ -233,8 +226,6 @@ pub fn generate_current_totp(secret_or_id: &str) -> Result<TotpGeneratedToken, C
     let now = now_sec();
     let secret = if secret_or_id.starts_with("totp-") || secret_or_id.len() <= 20 {
         // Treat as ID
-        let key = get_active_dek()?;
-        let key_hex = hex::encode(key);
         let conn = db::open()?;
         let enc: String = conn
             .query_row(
@@ -243,7 +234,7 @@ pub fn generate_current_totp(secret_or_id: &str) -> Result<TotpGeneratedToken, C
                 |row| row.get(0),
             )
             .map_err(|e| CatermError::Db(DbError::Generic(e.to_string())))?;
-        crate::secret::decrypt(&key_hex, &enc)?
+        crate::record_key::decrypt_totp(&conn, &enc)?
     } else if secret_or_id.starts_with("otpauth://") {
         parse_otpauth_uri(secret_or_id)?.secret
     } else {

@@ -149,6 +149,26 @@ fn init_schema(conn: &Connection) -> Result<(), CatermError> {
             created_at INTEGER NOT NULL,
             updated_at INTEGER NOT NULL
          );
+         CREATE TABLE IF NOT EXISTS vault_meta (
+            name TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+         );
+         CREATE TABLE IF NOT EXISTS vault_items (
+            id TEXT PRIMARY KEY,
+            kind TEXT NOT NULL,
+            title TEXT NOT NULL,
+            username TEXT NOT NULL,
+            url TEXT NOT NULL,
+            group_id TEXT,
+            tags TEXT NOT NULL,
+            field_names TEXT NOT NULL,
+            favorite INTEGER NOT NULL DEFAULT 0,
+            reprompt INTEGER NOT NULL DEFAULT 0,
+            expires_on TEXT,
+            payload_enc TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+         );
          CREATE TABLE IF NOT EXISTS command_logs (
             id TEXT PRIMARY KEY,
             event_type TEXT NOT NULL,

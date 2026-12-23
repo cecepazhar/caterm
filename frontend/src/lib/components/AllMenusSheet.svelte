@@ -102,6 +102,12 @@
           action: () => navigateTo('/ssh-keys'),
         },
         {
+          id: 'vault',
+          label: t('nav.vault'),
+          icon: vaultIcon,
+          action: () => navigateTo('/vault'),
+        },
+        {
           id: 'totp',
           label: t('nav.totp') || 'TOTP',
           icon: totpIcon,
@@ -179,6 +185,7 @@
 {#snippet logsIcon()}{@render iconWrapper('M4 6h16M4 12h16M4 18h16', 'text-neutral-500 bg-neutral-500/10')}{/snippet}
 {#snippet investigationsIcon()}{@render iconWrapper('M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z', 'text-cyan-500 bg-cyan-500/10')}{/snippet}
 {#snippet sshKeysIcon()}{@render iconWrapper('M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z', 'text-yellow-500 bg-yellow-500/10')}{/snippet}
+{#snippet vaultIcon()}{@render iconWrapper('M5 4h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zm2 15v2m10-2v2M12 8.5a3 3 0 100 6 3 3 0 000-6zm0 0V7m0 9v-1.5m3-3h1.5M7.5 11.5H9', 'text-teal-500 bg-teal-500/10')}{/snippet}
 {#snippet totpIcon()}{@render iconWrapper('M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z', 'text-blue-500 bg-blue-500/10')}{/snippet}
 {#snippet groupsIcon()}{@render iconWrapper('M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10', 'text-violet-500 bg-violet-500/10')}{/snippet}
 {#snippet securityIcon()}{@render iconWrapper('M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z', 'text-emerald-500 bg-emerald-500/10')}{/snippet}

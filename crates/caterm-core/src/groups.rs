@@ -180,6 +180,7 @@ fn delete_group_in(conn: &Connection, id: &str) -> Result<(), CatermError> {
             "group with id {id} not found"
         ))));
     }
+    crate::vault_items::strip_group_from_items(conn, id)?;
     crate::teams::strip_group_from_teams(conn, id)
 }
 

@@ -31,6 +31,10 @@ tauri-plugin-fs = "2"
 tauri-plugin-updater = "2.14.1"
 tauri-plugin-single-instance = "2.0.0"
 
+# Native clipboard for Vault secrets: kept out of clipboard history, cleared after 30 seconds.
+[target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
+arboard = { version = "3.6", default-features = false }
+
 [target.'cfg(windows)'.dependencies]
 ssh2 = "0.9.6"
 # Same versions Tauri/wry already link (webview2-com 0.39 on windows 0.62), so no second

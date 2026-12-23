@@ -23,6 +23,7 @@
 )]
 
 mod commands;
+mod secret_clipboard;
 mod splash;
 mod window;
 
@@ -272,6 +273,13 @@ pub fn run_with(
             commands::save_totp_entry,
             commands::delete_totp_entry,
             commands::generate_current_totp,
+            commands::list_vault_items,
+            commands::get_vault_item,
+            commands::save_vault_item,
+            commands::delete_vault_item,
+            commands::reveal_vault_secret,
+            commands::copy_vault_secret,
+            commands::vault_reprompt,
             // HOLD(scheduler): scheduled tasks never ran: the runner logged success without executing anything.
             // HOLD(scheduler) commands::list_scheduled_tasks,
             // HOLD(scheduler) commands::save_scheduled_task,
@@ -404,6 +412,7 @@ pub fn run_with(
                 // Ensure all SSH child processes and PTY sessions are gracefully closed
                 // when the application shuts down or receives an exit signal.
                 let _ = caterm_core::ssh::disconnect_all();
+                secret_clipboard::clear_now();
             }
         });
 }

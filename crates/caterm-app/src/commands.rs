@@ -5,7 +5,7 @@
 
 use caterm_core::{
     CatermError, ai, audit, backup, feedback, groups, investigations, keys, monitor, prefs, sftp,
-    snippets, ssh, store, teams, tunnels, vault, vfs,
+    snippets, ssh, store, teams, tunnels, vault, vault_items, vfs,
 };
 
 async fn run_blocking<F, R>(f: F) -> Result<R, CatermError>
@@ -511,6 +511,46 @@ pub async fn generate_current_totp(
     secret_or_id: String,
 ) -> Result<caterm_core::totp_store::TotpGeneratedToken, CatermError> {
     run_blocking(move || caterm_core::totp_store::generate_current_totp(&secret_or_id)).await
+}
+
+#[tauri::command]
+pub async fn list_vault_items() -> Result<Vec<vault_items::VaultItemSummary>, CatermError> {
+    run_blocking(vault_items::list_items).await
+}
+
+#[tauri::command]
+pub async fn get_vault_item(id: String) -> Result<vault_items::VaultItemDetail, CatermError> {
+    run_blocking(move || vault_items::get_item(&id)).await
+}
+
+#[tauri::command]
+pub async fn save_vault_item(
+    input: vault_items::VaultItemInput,
+) -> Result<vault_items::VaultItemDetail, CatermError> {
+    run_blocking(move || vault_items::save_item(input)).await
+}
+
+#[tauri::command]
+pub async fn delete_vault_item(id: String) -> Result<(), CatermError> {
+    run_blocking(move || vault_items::delete_item(&id)).await
+}
+
+#[tauri::command]
+pub async fn reveal_vault_secret(id: String, slot: String) -> Result<String, CatermError> {
+    run_blocking(move || vault_items::reveal_secret(&id, &slot)).await
+}
+
+/// `None` when the secret is on the clipboard already; otherwise the WebView has to copy it.
+#[tauri::command]
+pub async fn copy_vault_secret(id: String, slot: String) -> Result<Option<String>, CatermError> {
+    run_blocking(move || vault_items::reveal_secret(&id, &slot).map(crate::secret_clipboard::copy))
+        .await
+}
+
+/// Confirms the master password for one Vault item id, or for `"backup"`.
+#[tauri::command]
+pub async fn vault_reprompt(scope: String, password: String) -> Result<(), CatermError> {
+    run_blocking(move || vault_items::reprompt(&scope, &password)).await
 }
 
 // HOLD(scheduler): the five scheduled-task commands are not registered in v2.1.50, because

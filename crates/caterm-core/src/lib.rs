@@ -38,6 +38,7 @@ pub mod monitor;
 pub mod paths;
 pub mod prefs;
 pub mod pro;
+mod record_key;
 pub mod s3;
 pub mod scheduler;
 pub mod scp;
@@ -51,6 +52,7 @@ pub mod totp;
 pub mod totp_store;
 pub mod tunnels;
 pub mod vault;
+pub mod vault_items;
 pub mod vfs;
 pub mod webdav;
 

@@ -15,6 +15,7 @@ use crate::store::{self, HostInput, HostRecord};
 use crate::teams::{self, TeamInput, TeamRecord};
 use crate::totp_store::{self, TotpBackupRecord, TotpEntryInput};
 use crate::tunnels::{self, TunnelRecord};
+use crate::vault_items::{self, VaultItemBackup};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -51,6 +52,8 @@ pub struct VaultBackupPayload {
     pub investigations: Vec<InvestigationRecord>,
     #[serde(default)]
     pub totp: Vec<TotpBackupRecord>,
+    #[serde(default)]
+    pub vault_items: Vec<VaultItemBackup>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub command_logs: Vec<CommandLog>,
     #[serde(default)]
@@ -110,6 +113,12 @@ pub fn build_backup_payload_with_secrets(
             unreadable.push(format!("2FA '{}'", entry.label));
         }
     }
+    let vault_items = vault_items::list_for_backup()?;
+    for entry in &vault_items {
+        if entry.payload.is_none() {
+            unreadable.push(format!("Vault '{}'", entry.item.title));
+        }
+    }
     let command_logs = if include_secrets {
         audit::get_logs(None, None, Some(1000))?
     } else {
@@ -147,6 +156,7 @@ pub fn build_backup_payload_with_secrets(
         tasks,
         investigations,
         totp,
+        vault_items,
         command_logs,
         ai_settings: Some(ai_settings),
     })
@@ -356,6 +366,11 @@ fn restore_payload(payload: VaultBackupPayload) -> RestoreReport {
         report.record(item, result);
     }
 
+    for entry in payload.vault_items {
+        let item = format!("Vault '{}'", entry.item.title);
+        report.record(item, vault_items::restore_item(entry));
+    }
+
     if let Some(settings) = payload.ai_settings
         && let Err(e) = restore_ai_settings(settings)
     {
@@ -388,6 +403,7 @@ pub fn export_encrypted_backup(passphrase: &str) -> Result<String, CatermError> 
             crate::vault::MIN_PASSWORD_LEN
         ))));
     }
+    vault_items::require_export_allowed()?;
 
     let payload = build_backup_payload()?;
 
@@ -487,6 +503,7 @@ mod tests {
             tasks: vec![],
             investigations: vec![],
             totp: vec![],
+            vault_items: vec![],
             command_logs: vec![],
             hosts_with_secrets: vec![],
             keys_with_private: vec![],

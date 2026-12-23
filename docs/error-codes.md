@@ -5,6 +5,7 @@ Generated from `crates/caterm-core/src/error.rs`. Do not edit by hand — regene
 | Code | Domain | Message |
 |---|---|---|
 | `CAT-VAULT-000` | VAULT | vault: unclassified error in this domain |
+| `CAT-VAULT-001` | VAULT | vault: this item needs the master password again |
 | `CAT-DB-000` | DB | database: unclassified error in this domain |
 | `CAT-SSH-000` | SSH | ssh: unclassified error in this domain |
 | `CAT-SFTP-000` | SFTP | sftp: unclassified error in this domain |

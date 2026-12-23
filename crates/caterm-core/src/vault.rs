@@ -191,7 +191,9 @@ fn rekey_database(
     from: &[u8; 32],
     to: &[u8; 32],
 ) -> Result<(), CatermError> {
-    let conn = crate::db::open_encrypted(data_dir, &hex::encode(from))?;
+    let from_hex = hex::encode(from);
+    let mut conn = crate::db::open_encrypted(data_dir, &from_hex)?;
+    crate::record_key::adopt_legacy_totp_secrets(&mut conn, &from_hex)?;
     conn.execute_batch(&format!("PRAGMA rekey = '{}';", hex::encode(to)))
         .map_err(|e| CatermError::Db(DbError::Generic(format!("gagal rekey database: {e}"))))?;
     drop(conn);
@@ -202,6 +204,7 @@ fn rekey_database(
 pub fn lock_vault() -> Result<(), CatermError> {
     // Audit first: once the key is gone the database can no longer be opened to record it.
     let _ = crate::audit::log_event("VAULT_LOCK", None, "Vault locked");
+    crate::vault_items::forget_reprompt();
     // Also stop all active tunnels on lock for Zero-Knowledge containment
     let _ = crate::tunnels::stop_all_tunnels();
 
@@ -396,6 +399,16 @@ fn migrate_legacy_static_salt(
         "Vault unlocked (migrated to per-installation Argon2id salt)",
     );
     Ok(())
+}
+
+/// Checks `master_password` without changing any vault state.
+pub(crate) fn verify_master_password(master_password: &str) -> Result<(), CatermError> {
+    let data_dir = crate::paths::resolve_data_dir()?.path;
+    let salt = load_or_create_salt(&data_dir)?;
+    let mut key = derive_key(master_password, &salt)?;
+    let result = verify_canary(&key, &data_dir.join(CANARY_FILE));
+    key.zeroize();
+    result
 }
 
 fn verify_canary(key: &[u8; 32], canary_path: &std::path::Path) -> Result<(), CatermError> {
@@ -608,5 +621,45 @@ mod tests {
         assert!(!is_unlocked().unwrap());
         assert!(unlock_vault("Correct-Horse-1!").is_ok());
         assert!(lock_vault().is_ok());
+    }
+
+    #[test]
+    fn changing_the_master_password_keeps_2fa_secrets_readable() {
+        let _data = crate::test_support::isolated_data_dir("vault_change_totp");
+        let secret = "JBSWY3DPEHPK3PXP";
+        unlock_vault("old-master-password").unwrap();
+        crate::totp_store::save_totp_entry(crate::totp_store::TotpEntryInput {
+            id: None,
+            label: "GitHub".into(),
+            issuer: None,
+            secret: Some(secret.into()),
+        })
+        .unwrap();
+
+        // As versions before the record key stored it: encrypted with the database key itself.
+        let legacy =
+            crate::secret::encrypt(&hex::encode(get_active_dek().unwrap()), secret).unwrap();
+        crate::db::open()
+            .unwrap()
+            .execute("UPDATE totp_entries SET secret_enc = ?1", [legacy])
+            .unwrap();
+        assert_eq!(
+            crate::totp_store::list_totp_for_backup().unwrap()[0].secret,
+            secret,
+            "a legacy secret must stay readable before the password change"
+        );
+
+        change_master_password("old-master-password", "new-master-password").unwrap();
+        assert_eq!(
+            crate::totp_store::list_totp_for_backup().unwrap()[0].secret,
+            secret
+        );
+
+        lock_vault().unwrap();
+        unlock_vault("new-master-password").unwrap();
+        assert_ne!(
+            crate::totp_store::list_totp_entries().unwrap()[0].token,
+            "------"
+        );
     }
 }
