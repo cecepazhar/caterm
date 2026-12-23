@@ -1081,6 +1081,7 @@ pub fn test_host_connection(
             });
         }
     };
+    prefer_known_host_key_types(&sess, &input.address, port)?;
     sess.set_tcp_stream(tcp);
     sess.set_timeout(6_000);
 
@@ -1130,7 +1131,17 @@ pub fn test_host_connection(
         has_secret: secret.is_some(),
     };
 
-    // 4. Try Authentication
+    // 4. Same host key check as a real connection, before any credential is sent.
+    if let Err(e) = verify_host_key(&sess, &dummy_host, port) {
+        return Ok(ConnectionTestResult {
+            success: false,
+            latency_ms: start.elapsed().as_millis() as u64,
+            banner,
+            message: format!("Identitas server ditolak, password tidak dikirim: {e}"),
+        });
+    }
+
+    // 5. Try Authentication
     if let Err(e) = authenticate(&sess, &dummy_host, secret) {
         return Ok(ConnectionTestResult {
             success: false,
@@ -2497,6 +2508,53 @@ mod tests {
 
         open_verified_session(&host.id, 0).expect("must still be the same host");
         assert_eq!(recorded_type(), "ssh-rsa");
+    }
+
+    /// Sends a made-up password only if the check is broken: `CATERM_E2E_HOST=... [CATERM_E2E_PORT=22]
+    /// cargo test -p caterm-core --lib connection_test_checks_the_host_key -- --ignored`
+    #[test]
+    #[ignore = "needs a real SSH server with an Ed25519 host key"]
+    fn connection_test_checks_the_host_key_before_sending_the_password() {
+        let address = std::env::var("CATERM_E2E_HOST").expect("CATERM_E2E_HOST");
+        let port = std::env::var("CATERM_E2E_PORT").map_or(22, |p| p.parse().expect("port"));
+        let data = crate::test_support::isolated_data_dir("connection_test_host_key");
+        let kh_file = data.path.join("known_hosts");
+        let input = crate::store::HostInput {
+            id: None,
+            label: "e2e".into(),
+            address: address.clone(),
+            port,
+            username: "nobody".into(),
+            auth_method: AuthMethod::Password,
+            tags: vec![],
+            os: None,
+            protocol: None,
+            options: None,
+            secret: Some("made-up".into()),
+        };
+
+        // Someone else's key is on record: stop before logging in.
+        let name = known_hosts_name(&address, port);
+        std::fs::write(&kh_file, format!("{name} ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8g\n")).expect("write known_hosts");
+        let changed = test_host_connection(&input).expect("test runs");
+        assert!(!changed.success);
+        assert!(
+            changed.message.contains("IDENTIFICATION HAS CHANGED"),
+            "{}",
+            changed.message
+        );
+
+        // First contact: the key is recorded, then the login is tried (and refused).
+        std::fs::remove_file(&kh_file).expect("clear");
+        let first = test_host_connection(&input).expect("test runs");
+        assert!(!first.success);
+        assert!(
+            !first.message.contains("IDENTIFICATION"),
+            "{}",
+            first.message
+        );
+        let text = std::fs::read_to_string(&kh_file).expect("known_hosts");
+        assert_eq!(known_key_types(&text, &address, port).len(), 1);
     }
 
     #[test]
