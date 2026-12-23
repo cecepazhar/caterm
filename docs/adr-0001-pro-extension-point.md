@@ -95,7 +95,7 @@ Kedua edisi memakai build frontend yang sama. `app_edition()` menjawab `"pro"` a
 
 ## Konsekuensi
 
-Feature `pro`, `crates/caterm-pro`, dan izin `allow-pro-*`/`allow-run-*` milik command Pro sudah dihapus dari repo ini; `caterm-app` selalu berjalan sebagai Community. Directory Sync dan command `ai_*` masih di repo ini, tetap dengan `require_pro()`. Kode yang sudah pernah terbit di repo publik tetap berlisensi MIT di riwayat Git; pemisahan ini melindungi kode Pro berikutnya.
+Feature `pro`, `crates/caterm-pro`, dan izin `allow-pro-*`/`allow-run-*` milik command Pro sudah dihapus dari repo ini; `caterm-app` selalu berjalan sebagai Community. Directory Sync (engine `sync.rs` dan 5 command-nya) menyusul pada 23 Desember 2026. Yang tersisa di repo ini hanya command `ai_*`, dengan `require_pro()` untuk AI hosted. Kode yang sudah pernah terbit di repo publik tetap berlisensi MIT di riwayat Git; pemisahan ini melindungi kode Pro berikutnya.
 
 ## Keputusan pemilik 22 Desember 2026: alamat update Pro
 

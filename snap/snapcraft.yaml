@@ -4,7 +4,7 @@ version: '2.1.11'
 summary: Zero-Knowledge SSH Terminal & SFTP Client
 description: |
   CATerm is a secure, high-performance terminal and SFTP client powered by Rust
-  and SQLite. It features Zero-Knowledge encryption, seamless directory sync,
+  and SQLite. It features Zero-Knowledge encryption, dual-pane SFTP,
   and unparalleled speed.
 
 grade: stable

@@ -17,7 +17,7 @@ Tujuan utama pemisahan ini adalah **mencegah bypass lisensi hanya dengan menguba
 | Repo | Isi | Lisensi |
 | :--- | :--- | :--- |
 | `cecepazhar/caterm` (publik) | `caterm-core`, `caterm-cli`, `caterm-app`, frontend kedua edisi | MIT |
-| Repo privat CATerm Pro | Plugin Tauri `caterm-pro` (Security Suite, diagnostik jaringan) dan aplikasi Pro; repo publik dipakai sebagai submodule `oss/` | Komersial |
+| Repo privat CATerm Pro | Plugin Tauri `caterm-pro` (Security Suite, diagnostik jaringan, Directory Sync) dan aplikasi Pro; repo publik dipakai sebagai submodule `oss/` | Komersial |
 
 ## 3. Isolasi binary
 

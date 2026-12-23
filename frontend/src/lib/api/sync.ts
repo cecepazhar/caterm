@@ -46,7 +46,7 @@ export function planSync(
   remoteDir: string,
   direction: SyncDirection
 ): Promise<SyncPlan> {
-  return invoke('plan_sync', { hostId, localDir, remoteDir, direction });
+  return invoke('plugin:caterm-pro|plan_sync', { hostId, localDir, remoteDir, direction });
 }
 
 export function executeSync(
@@ -54,7 +54,7 @@ export function executeSync(
   plan: SyncPlan,
   direction: SyncDirection
 ): Promise<SyncStats> {
-  return invoke('execute_sync', { hostId, plan, direction });
+  return invoke('plugin:caterm-pro|execute_sync', { hostId, plan, direction });
 }
 
 export function startWatch(
@@ -62,13 +62,13 @@ export function startWatch(
   localDir: string,
   remoteDir: string
 ): Promise<WatchHandle> {
-  return invoke('start_watch', { hostId, localDir, remoteDir });
+  return invoke('plugin:caterm-pro|start_watch', { hostId, localDir, remoteDir });
 }
 
 export function stopWatch(id: string): Promise<void> {
-  return invoke('stop_watch', { id });
+  return invoke('plugin:caterm-pro|stop_watch', { id });
 }
 
 export function listWatches(): Promise<WatchInfo[]> {
-  return invoke('list_watches');
+  return invoke('plugin:caterm-pro|list_watches');
 }

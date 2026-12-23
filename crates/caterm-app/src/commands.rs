@@ -5,7 +5,7 @@
 
 use caterm_core::{
     CatermError, ai, audit, backup, feedback, groups, investigations, keys, monitor, prefs, sftp,
-    snippets, ssh, store, sync, teams, tunnels, vault, vfs,
+    snippets, ssh, store, teams, tunnels, vault, vfs,
 };
 
 async fn run_blocking<F, R>(f: F) -> Result<R, CatermError>
@@ -885,52 +885,6 @@ pub async fn ai_execute_step(
     command: String,
 ) -> Result<ai::AiExecutionResult, CatermError> {
     run_blocking(move || ai::execute_plan_step(&host_id, &command)).await
-}
-
-// ---- Pro-only Directory & Broadcast Sync (blocker #1, T0.7) ---------------------------------
-// The SFTP page wraps DirectorySync in ProGate; the backend checks the licence too.
-// stop_watch / list_watches stay free so a watcher can always be listed and stopped,
-// even after the licence lapses.
-
-#[tauri::command]
-pub async fn plan_sync(
-    host_id: String,
-    local_dir: String,
-    remote_dir: String,
-    direction: sync::SyncDirection,
-) -> Result<sync::SyncPlan, CatermError> {
-    caterm_core::pro::require_pro()?;
-    run_blocking(move || sync::plan_sync(&host_id, &local_dir, &remote_dir, direction)).await
-}
-
-#[tauri::command]
-pub async fn execute_sync(
-    host_id: String,
-    plan: sync::SyncPlan,
-    direction: sync::SyncDirection,
-) -> Result<sync::SyncStats, CatermError> {
-    caterm_core::pro::require_pro()?;
-    run_blocking(move || sync::execute_sync(&host_id, &plan, direction)).await
-}
-
-#[tauri::command]
-pub async fn start_watch(
-    host_id: String,
-    local_dir: String,
-    remote_dir: String,
-) -> Result<sync::WatchHandle, CatermError> {
-    caterm_core::pro::require_pro()?;
-    run_blocking(move || sync::start_watch(&host_id, &local_dir, &remote_dir)).await
-}
-
-#[tauri::command]
-pub async fn stop_watch(id: String) -> Result<(), CatermError> {
-    run_blocking(move || sync::stop_watch(&id)).await
-}
-
-#[tauri::command]
-pub async fn list_watches() -> Result<Vec<sync::WatchInfo>, CatermError> {
-    run_blocking(sync::list_watches).await
 }
 
 /// GPU on/off for the WebView. Read by the shell before the window exists, so a change only

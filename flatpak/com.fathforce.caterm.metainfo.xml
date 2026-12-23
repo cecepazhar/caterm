@@ -8,7 +8,7 @@
   <description>
     <p>
       CATerm is a secure, high-performance terminal and SFTP client powered by Rust and SQLite.
-      It features zero-knowledge encryption, seamless directory sync, and unparalleled speed.
+      It features zero-knowledge encryption, dual-pane SFTP, and unparalleled speed.
     </p>
   </description>
   <launchable type="desktop-id">com.fathforce.caterm.desktop</launchable>

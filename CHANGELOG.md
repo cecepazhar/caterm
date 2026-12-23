@@ -13,11 +13,11 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan proy
 - **Cek lisensi hemat server:** `pro::sync()` hanya meminta token baru pada 7 hari terakhir masa token (`RENEW_WINDOW_SECS`); timer 6 jam dan panggilan `/health` server akun saat membuka Settings dihapus. Sesi akun dari versi lama dihapus secara lokal tanpa menghubungi API akun.
 - Tombol **Beli serial** membuka halaman harga tanpa parameter akun; ProGate menampilkan harga sekali bayar dan tombol **Masukkan serial**.
 - **Tugas Terjadwal disembunyikan.** Fitur ini mencatat "berhasil" tanpa menjalankan perintah apa pun, dan jadwalnya tidak pernah berjalan. Menu, halaman, dan 5 command-nya ditahan (`HOLD(scheduler)`); tugas yang sudah tersimpan tetap ada di vault.
-- **Kode CATerm Pro pindah ke repo privat.** Security Suite (11 command) dan diagnostik jaringan (9 command `run_*`) kini plugin Tauri `caterm-pro` milik aplikasi Pro. Repo ini membangun CATerm Community, dan fitur Cargo `pro`/`community` dihapus. Lihat `docs/adr-0001-pro-extension-point.md`.
+- **Kode CATerm Pro pindah ke repo privat.** Security Suite (11 command), diagnostik jaringan (9 command `run_*`), dan Directory Sync (5 command) kini plugin Tauri `caterm-pro` milik aplikasi Pro. Repo ini membangun CATerm Community, dan fitur Cargo `pro`/`community` dihapus. Lihat `docs/adr-0001-pro-extension-point.md`.
 
 ### Added
 - Pesan "Lisensi perlu diperpanjang" (Settings dan ProGate) bila token habis saat offline, tombol **Perpanjang sekarang**, dan tanggal token berikutnya habis.
-- Unit test jendela perpanjangan 7 hari dan sesi akun lama; arch test kini juga memeriksa Directory Sync.
+- Unit test jendela perpanjangan 7 hari dan sesi akun lama.
 
 ### Fixed
 - **Security Suite Pro tidak bisa dipakai:** 11 command `pro_*` (Blast Shield, Paste Sentinel, Laptop Posture, Integrity Tripwire, Ephemeral Keys, Jump Proxy, Docker Probe, Session Audit) terdaftar di handler tetapi tidak punya izin ACL, sehingga ditolak "not allowed by ACL". Kini izinnya ada di plugin `caterm-pro`.

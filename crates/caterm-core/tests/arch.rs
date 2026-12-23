@@ -339,15 +339,16 @@ fn tauri_command_registry_build_script_and_acl_agree() {
 
 /// Test 5 (blocker #1): the Pro-only commands that live in this repo must enforce the licence in
 /// Rust (`caterm_core::pro::require_pro()`), not only via the frontend `ProGate`: hosted AI
-/// (guarded when `hosted = true`) and Directory & Broadcast Sync. `stop_watch` / `list_watches`
-/// stay free on purpose, so a watcher can always be stopped. The security suite and the network
-/// diagnostics (`run_*`) are in the private `caterm-pro` plugin, which has the same test.
-const PRO_ONLY_COMMANDS_RS: &[&str] = &[
-    "ai_chat",
-    "ai_generate_plan",
+/// (guarded when `hosted = true`). The security suite, the network diagnostics (`run_*`) and
+/// Directory Sync are in the private `caterm-pro` plugin, which has the
+/// same test.
+const PRO_ONLY_COMMANDS_RS: &[&str] = &["ai_chat", "ai_generate_plan"];
+const DIRECTORY_SYNC_COMMANDS: &[&str] = &[
     "plan_sync",
     "execute_sync",
     "start_watch",
+    "stop_watch",
+    "list_watches",
 ];
 
 #[test]
@@ -365,6 +366,10 @@ fn pro_only_tauri_commands_check_the_licence_in_backend() {
         assert!(
             !name.starts_with("run_"),
             "{name}: diagnostik run_* adalah fitur Pro dan tempatnya di plugin caterm-pro"
+        );
+        assert!(
+            !DIRECTORY_SYNC_COMMANDS.contains(&name.as_str()),
+            "{name}: Directory Sync adalah fitur Pro dan tempatnya di plugin caterm-pro"
         );
         let pro_only = PRO_ONLY_COMMANDS_RS.contains(&name.as_str());
         if pro_only && !body.contains("require_pro") {

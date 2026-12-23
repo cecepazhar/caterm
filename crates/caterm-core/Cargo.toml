@@ -40,7 +40,6 @@ uuid = { version = "1.26.1", features = ["v4"] }
 ureq = { version = "3.1", features = ["json"] }
 hmac = "0.12"
 md-5 = "0.10"
-notify = { version = "7", features = ["macos_kqueue"] }
 suppaftp = { version = "13.1", features = ["native-tls"] }
 # CATerm Pro: verify signed licence tokens (already in the tree via ssh-key) and a stable
 # per-machine id for device activation.
