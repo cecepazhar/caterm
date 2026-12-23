@@ -1617,8 +1617,8 @@ const id: Dictionary = {
       defaultDesc: 'Fitur ini memerlukan serial number CATerm Pro yang aktif di perangkat ini.',
       buyCta: 'Beli Pro ({{price}}, sekali)',
       enterSerial: 'Masukkan serial',
-      communityDesc: 'Tersedia di CATerm Pro. Ini edisi Community, yang tidak memuat fitur ini.',
-      communityCta: 'Lihat CATerm Pro',
+      communityDesc: 'Fitur ini ada di aplikasi CATerm resmi. Aplikasi ini dibangun dari kode publik (Community), yang tidak memuatnya.',
+      communityCta: 'Buka website CATerm',
       footnote: 'Sekali bayar · 1 perangkat · update gratis untuk {{major}}.x · tanpa langganan',
       // HOLD(serial-v1): CTA langganan dan catatan trial.
       activateCta: 'Aktivasi Pro ({{price}}/bulan)',
@@ -1626,10 +1626,10 @@ const id: Dictionary = {
       trialFootnote: 'Termasuk {{days}} hari uji coba gratis · Tanpa kartu kredit'
     },
     community: {
-      title: 'Sudah punya serial? Masukkan di CATerm Pro',
-      body: 'Ini edisi Community. Alat Pro tidak ada di dalamnya, jadi serial tidak dipakai di sini. Pasang CATerm Pro lalu masukkan serial di sana: vault di komputer ini tetap sama.',
-      serialActive: 'Serial aktif, dipakai di CATerm Pro',
-      buyNote: 'Dibeli di website CATerm. Serial number dimasukkan di CATerm Pro, bukan di edisi ini.'
+      title: 'Sudah punya serial? Masukkan di aplikasi CATerm resmi',
+      body: 'Aplikasi ini dibangun dari kode publik (Community). Alat Pro tidak ada di dalamnya, jadi serial tidak dipakai di sini. Pasang CATerm dari website lalu masukkan serial di sana: vault di komputer ini tetap sama.',
+      serialActive: 'Serial aktif, dipakai di aplikasi CATerm resmi',
+      buyNote: 'Dibeli di website CATerm. Serial number dimasukkan di aplikasi CATerm resmi, bukan di edisi ini.'
     },
     serial: {
       title: 'Aktivasi serial number',

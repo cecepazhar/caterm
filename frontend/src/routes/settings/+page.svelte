@@ -54,7 +54,7 @@
 
   // ---- CATerm Pro serial (Pro & License tab) -----------------------------------------------
   const pro = getPro();
-  // Community does not contain the Pro tools, so it takes no serial: it points to the Pro app.
+  // Community does not contain the Pro tools, so it takes no serial: it points to the official app (ADR-0002).
   const community = $derived(pro.isCommunityEdition);
   // HOLD(serial-v1): account sign-in dialog, device list and device-limit dialog.
   // let showProLogin = $state(false);

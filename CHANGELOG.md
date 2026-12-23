@@ -13,7 +13,8 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan proy
 - **Cek lisensi hemat server:** `pro::sync()` hanya meminta token baru pada 7 hari terakhir masa token (`RENEW_WINDOW_SECS`); timer 6 jam dan panggilan `/health` server akun saat membuka Settings dihapus. Sesi akun dari versi lama dihapus secara lokal tanpa menghubungi API akun.
 - Tombol **Beli serial** membuka halaman harga tanpa parameter akun; ProGate menampilkan harga sekali bayar dan tombol **Masukkan serial**.
 - **Tugas Terjadwal disembunyikan.** Fitur ini mencatat "berhasil" tanpa menjalankan perintah apa pun, dan jadwalnya tidak pernah berjalan. Menu, halaman, dan 5 command-nya ditahan (`HOLD(scheduler)`); tugas yang sudah tersimpan tetap ada di vault.
-- **Edisi Community tidak lagi meminta serial.** Form aktivasi di Settings diganti petunjuk ke CATerm Pro. Serial yang sudah pernah diaktifkan di perangkat ini tetap bisa dilepas.
+- **Satu aplikasi CATerm untuk semua orang.** Gratis tanpa serial; memasukkan serial di Settings membuka fitur Pro tanpa memasang aplikasi lain. Lihat [ADR-0002](docs/adr-0002-single-app-distribution.md).
+- **Build Community dari kode publik tidak meminta serial.** Form aktivasi di Settings diganti petunjuk ke aplikasi CATerm resmi. Serial yang sudah pernah diaktifkan di perangkat ini tetap bisa dilepas.
 - **Ephemeral SSH Keys (Pro) disembunyikan** (`HOLD(ephemeral-keys)`). Versi lama membuat kunci yang tidak bisa dipakai login. Penggantinya memasang dan mencabut kunci di server lewat SSH, dan baru ditampilkan setelah lulus uji di server OpenSSH nyata.
 - **Kode CATerm Pro pindah ke repo privat.** Security Suite (11 command), diagnostik jaringan (9 command `run_*`), dan Directory Sync (5 command) kini plugin Tauri `caterm-pro` milik aplikasi Pro. Repo ini membangun CATerm Community, dan fitur Cargo `pro`/`community` dihapus. Lihat `docs/adr-0001-pro-extension-point.md`.
 

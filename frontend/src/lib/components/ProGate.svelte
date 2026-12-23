@@ -22,7 +22,7 @@
   // and the trial footnote are gone with the subscription.
   const price = $derived(serialPrice());
   // The Community app does not contain the Pro features: a serial (even a valid one already on
-  // this device) opens nothing here, so the gate points to the Pro app instead.
+  // this device) opens nothing here, so the gate points to the official app instead.
   const community = $derived(pro.isCommunityEdition);
 
   function handleUpgrade() {

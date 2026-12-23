@@ -2,6 +2,7 @@
 
 - **Status:** Diterapkan (22 Desember 2026)
 - **Lingkup:** cara aplikasi Pro di repo private memakai aplikasi Community di repo ini
+- **Lanjutan:** [ADR-0002](adr-0002-single-app-distribution.md) menetapkan bahwa hanya aplikasi dari repo privat yang dirilis
 - **Dicek terhadap:** Tauri 2.12.7, tauri-build 2.7.6, tauri-utils 2.10.4 (versi di `Cargo.lock`)
 
 ## Konteks
@@ -82,7 +83,7 @@ Aplikasi tiruan itu belum dijalankan dengan jendela sungguhan, dan belum dicoba 
 
 ## Frontend tetap satu codebase
 
-Kedua edisi memakai build frontend yang sama. `app_edition()` menjawab `"pro"` atau `"community"`. Pada Community, `ProGate` menampilkan "Tersedia di CATerm Pro" tanpa ajakan memasukkan serial. Nilai ini hanya untuk tampilan. Perubahan `invoke('pro_…')` menjadi `invoke('plugin:caterm-pro|…')` cukup dilakukan di `frontend/src/lib/api/` saat command pindah. Teks dan layar Pro tetap terlihat di repo publik.
+Kedua edisi memakai build frontend yang sama. `app_edition()` menjawab `"pro"` atau `"community"`. Pada Community, `ProGate` menunjuk ke aplikasi CATerm resmi tanpa ajakan memasukkan serial. Nilai ini hanya untuk tampilan. Perubahan `invoke('pro_…')` menjadi `invoke('plugin:caterm-pro|…')` cukup dilakukan di `frontend/src/lib/api/` saat command pindah. Teks dan layar Pro tetap terlihat di repo publik.
 
 ## Yang bisa salah
 

@@ -1616,8 +1616,8 @@ const en = {
       defaultDesc: 'This feature needs a CATerm Pro serial number activated on this device.',
       buyCta: 'Buy Pro ({{price}}, once)',
       enterSerial: 'Enter serial',
-      communityDesc: 'Available in CATerm Pro. This is the Community edition, which does not include this feature.',
-      communityCta: 'See CATerm Pro',
+      communityDesc: 'This feature is in the official CATerm app. This app was built from the public code (Community), which does not include it.',
+      communityCta: 'Open the CATerm website',
       footnote: 'One payment · 1 device · free updates for {{major}}.x · no subscription',
       // HOLD(serial-v1): subscription CTA and trial footnote.
       activateCta: 'Activate Pro ({{price}}/mo)',
@@ -1625,10 +1625,10 @@ const en = {
       trialFootnote: 'Includes {{days}}-day free trial · No credit card required'
     },
     community: {
-      title: 'Bought a serial number? Enter it in CATerm Pro',
-      body: 'This is the Community edition. It does not contain the Pro tools, so a serial number is not used here. Install CATerm Pro and enter the serial there: your vault on this computer stays the same.',
-      serialActive: 'Serial active, for use in CATerm Pro',
-      buyNote: 'Bought on the CATerm website. The serial number is entered in CATerm Pro, not in this edition.'
+      title: 'Bought a serial number? Enter it in the official CATerm app',
+      body: 'This app was built from the public code (Community). It does not contain the Pro tools, so a serial number is not used here. Install CATerm from the website and enter the serial there: your vault on this computer stays the same.',
+      serialActive: 'Serial active, for use in the official CATerm app',
+      buyNote: 'Bought on the CATerm website. The serial number is entered in the official CATerm app, not in this edition.'
     },
     serial: {
       title: 'Activate a serial number',

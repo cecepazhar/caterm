@@ -1,6 +1,6 @@
 # CATerm Open-Core vs Pro Extension Architecture
 
-> Keputusan dan rincian teknis pemisahan (plugin Tauri, `run_with`): lihat [ADR-0001](adr-0001-pro-extension-point.md).
+> Keputusan dan rincian teknis pemisahan (plugin Tauri, `run_with`): lihat [ADR-0001](adr-0001-pro-extension-point.md). Aplikasi yang dirilis hanya satu: lihat [ADR-0002](adr-0002-single-app-distribution.md).
 
 ## 1. Executive Summary
 

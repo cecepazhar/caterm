@@ -118,7 +118,9 @@ cargo tauri dev
 cargo build -p caterm-app --release
 ```
 
-Repo ini membangun **CATerm Community**. Kode khusus CATerm Pro (Security Suite dan diagnostik jaringan) ada di repo privat sebagai plugin Tauri di atas aplikasi yang sama; lihat [ADR-0001](docs/adr-0001-pro-extension-point.md). Versi sampai v2.1.49 memuat kode itu di repo ini, dan salinan di riwayat Git tetap berlisensi MIT.
+Aplikasi CATerm yang dirilis adalah **satu aplikasi untuk semua orang**: gratis tanpa serial, dan fitur Pro terbuka setelah serial dimasukkan ([ADR-0002](docs/adr-0002-single-app-distribution.md)). Installer resmi memuat plugin Pro yang tidak berlisensi MIT.
+
+Membangun sendiri dari repo ini menghasilkan edisi **Community** (MIT), tanpa fitur Pro. Kode khusus CATerm Pro (Security Suite dan diagnostik jaringan) ada di repo privat sebagai plugin Tauri di atas aplikasi yang sama; lihat [ADR-0001](docs/adr-0001-pro-extension-point.md). Versi sampai v2.1.49 memuat kode itu di repo ini, dan salinan di riwayat Git tetap berlisensi MIT.
 
 ---
 
