@@ -52,7 +52,9 @@ machine-uid = "0.5"
 
 [target.'cfg(windows)'.dependencies]
 rusqlite = { version = "0.44", features = ["bundled-sqlcipher-vendored-openssl", "fallible_uint"] }
-ssh2 = { version = "0.9.6", features = ["vendored-openssl"] }
+# `openssl-on-win32`: libssh2's default WinCNG backend has no Ed25519 and loops forever when it
+# is given an OpenSSH-format private key from memory, which is what every vault key is.
+ssh2 = { version = "0.9.6", features = ["vendored-openssl", "openssl-on-win32"] }
 
 [target.'cfg(not(windows))'.dependencies]
 rusqlite = { version = "0.44", features = ["bundled-sqlcipher-vendored-openssl", "fallible_uint"] }

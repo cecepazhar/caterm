@@ -27,6 +27,7 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan proy
 - Audit keamanan, benchmark, speed test, bufferbloat, MTU, matriks latensi, subnet sweep, watchdog, jump host, Docker probe, Laptop Posture, dan Integrity Tripwire hanya melaporkan hasil yang benar-benar diamati. Uji egress port 445/3306/5432/6379 kini ditandai dilewati karena tidak ada server ujinya.
 - **Paste Sentinel (Pro) tidak lagi menutup aplikasi** saat rahasia yang terdeteksi memuat huruf non-ASCII, misalnya `é` di password dalam URL.
 - **Daftar folder SFTP tidak lagi terpotong diam-diam:** bila koneksi putus saat folder dibaca, aplikasi menampilkan error, bukan sebagian isi folder.
+- **Login dengan kunci SSH di Windows:** kunci dari vault membuat koneksi macet tanpa akhir, dan kunci Ed25519 tidak didukung. Penyebabnya backend WinCNG di `libssh2`; kini memakai OpenSSL seperti di OS lain. Host yang sudah dikenal tetap dicocokkan dengan jenis host key yang tersimpan.
 - **Splash:** `splash_ready` / `splash_step` diizinkan ACL (sejak v2.1.49 ditolak diam-diam).
 
 ### Security

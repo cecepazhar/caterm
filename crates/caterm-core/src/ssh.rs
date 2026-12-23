@@ -357,6 +357,7 @@ fn open_verified_session(
     let mut sess =
         ssh2::Session::new().map_err(|e| invalid(format!("SSH session creation failed: {e}")))?;
 
+    prefer_known_host_key_types(&sess, &host.address, port)?;
     sess.set_tcp_stream(tcp);
     sess.handshake()
         .map_err(|e| invalid(format!("SSH handshake failed: {e}")))?;
@@ -485,6 +486,63 @@ fn connect_via_jump_host(
         .map_err(|e| invalid(format!("Gagal membaca alamat bridge jump host: {e}")))?;
     let _ = expected_tx.send(own_addr);
     Ok(stream)
+}
+
+/// Key types recorded for this host in `known_hosts` text.
+fn known_key_types<'a>(known_hosts: &'a str, address: &str, port: u16) -> Vec<&'a str> {
+    let name = known_hosts_name(address, port);
+    known_hosts
+        .lines()
+        .filter_map(|line| {
+            let mut fields = line.split_whitespace();
+            // A non-default port also matches a bare entry, like libssh2's `check_port`.
+            let listed = fields.next()?.split(',').any(|n| n == name || n == address);
+            fields.next().filter(|_| listed)
+        })
+        .collect()
+}
+
+/// `supported` with the algorithms that produce a key of one of the `known` types moved first.
+fn host_key_preference(supported: &[&str], known: &[&str]) -> String {
+    let is_known = |alg: &&str| {
+        let key_type = if alg.starts_with("rsa-sha2-") && !alg.contains("cert") {
+            "ssh-rsa"
+        } else {
+            alg
+        };
+        known.contains(&key_type)
+    };
+    let (mut first, rest): (Vec<&str>, Vec<&str>) = supported.iter().copied().partition(is_known);
+    first.extend(rest);
+    first.join(",")
+}
+
+/// Asks the server for the kind of host key that is already on record, as OpenSSH does. A server
+/// has several, and being shown another one than last time would look like a changed identity.
+fn prefer_known_host_key_types(
+    sess: &ssh2::Session,
+    address: &str,
+    port: u16,
+) -> Result<(), CatermError> {
+    let kh_file = crate::paths::resolve_data_dir()?.path.join("known_hosts");
+    // Missing or unreadable: `verify_host_key` decides what that means.
+    let Ok(bytes) = std::fs::read(kh_file) else {
+        return Ok(());
+    };
+    let text = String::from_utf8_lossy(&bytes);
+    let known = known_key_types(&text, address, port);
+    if known.is_empty() {
+        return Ok(());
+    }
+    let fail = |e: ssh2::Error| invalid(format!("Could not set the host key preference: {e}"));
+    let supported = sess
+        .supported_algs(ssh2::MethodType::HostKey)
+        .map_err(fail)?;
+    sess.method_pref(
+        ssh2::MethodType::HostKey,
+        &host_key_preference(&supported, &known),
+    )
+    .map_err(fail)
 }
 
 /// TOFU Host Key Verification (REQ-18, T2-SSH-04).
@@ -2366,6 +2424,94 @@ mod tests {
             msg.contains("known_hosts"),
             "error should name the known_hosts file as the problem: {msg}"
         );
+    }
+
+    #[test]
+    fn a_host_saved_with_an_rsa_key_is_asked_for_rsa_again() {
+        let kh = "# note\nweb.example ssh-rsa AAAA Added by CATerm\n\
+                  [web.example]:2222 ssh-ed25519 AAAA x\nother,alias ecdsa-sha2-nistp256 AAAA\n";
+        assert_eq!(known_key_types(kh, "web.example", 22), ["ssh-rsa"]);
+        assert_eq!(
+            known_key_types(kh, "web.example", 2222),
+            ["ssh-rsa", "ssh-ed25519"]
+        );
+        assert_eq!(known_key_types(kh, "alias", 22), ["ecdsa-sha2-nistp256"]);
+        assert!(known_key_types(kh, "example", 22).is_empty());
+
+        let supported = [
+            "ecdsa-sha2-nistp256",
+            "ssh-ed25519",
+            "rsa-sha2-512",
+            "rsa-sha2-512-cert-v01@openssh.com",
+            "ssh-rsa",
+        ];
+        assert_eq!(
+            host_key_preference(&supported, &["ssh-rsa"]),
+            "rsa-sha2-512,ssh-rsa,ecdsa-sha2-nistp256,ssh-ed25519,rsa-sha2-512-cert-v01@openssh.com"
+        );
+    }
+
+    /// Handshakes only, no login: `CATERM_E2E_HOST=... [CATERM_E2E_PORT=22] cargo test
+    /// -p caterm-core --lib host_known_by_its_rsa_key -- --ignored`
+    #[test]
+    #[ignore = "needs a real SSH server with an RSA and another host key"]
+    fn host_known_by_its_rsa_key_still_matches() {
+        let address = std::env::var("CATERM_E2E_HOST").expect("CATERM_E2E_HOST");
+        let port = std::env::var("CATERM_E2E_PORT").map_or(22, |p| p.parse().expect("port"));
+        let data = crate::test_support::isolated_data_dir("rsa_host_key");
+        crate::vault::unlock_vault("12345678").expect("unlock vault");
+        let host = crate::store::save_host(crate::store::HostInput {
+            id: None,
+            label: "e2e".into(),
+            address: address.clone(),
+            port,
+            username: "nobody".into(),
+            auth_method: AuthMethod::Password,
+            tags: vec![],
+            os: None,
+            protocol: None,
+            options: None,
+            secret: None,
+        })
+        .expect("save host");
+        let recorded_type = || {
+            let text = std::fs::read_to_string(data.path.join("known_hosts")).expect("known_hosts");
+            known_key_types(&text, &address, port).join(",")
+        };
+
+        // What the library picks by itself is not RSA, so the preference is what is tested here.
+        open_verified_session(&host.id, 0).expect("first contact");
+        assert_ne!(recorded_type(), "ssh-rsa");
+
+        // Record the RSA key the way older Windows builds did.
+        std::fs::remove_file(data.path.join("known_hosts")).expect("clear");
+        let tcp =
+            connect_resolved(&format!("{address}:{port}"), Duration::from_secs(10)).expect("tcp");
+        let mut sess = ssh2::Session::new().expect("session");
+        sess.method_pref(ssh2::MethodType::HostKey, "rsa-sha2-512,rsa-sha2-256")
+            .expect("method_pref");
+        sess.set_tcp_stream(tcp);
+        sess.handshake().expect("handshake");
+        verify_host_key(&sess, &host, port).expect("record RSA key");
+        assert_eq!(recorded_type(), "ssh-rsa");
+
+        open_verified_session(&host.id, 0).expect("must still be the same host");
+        assert_eq!(recorded_type(), "ssh-rsa");
+    }
+
+    #[test]
+    fn the_ssh_library_supports_ed25519_on_this_platform() {
+        let sess = ssh2::Session::new().expect("create ssh2 session");
+        let algs = sess
+            .supported_algs(ssh2::MethodType::HostKey)
+            .expect("supported_algs");
+        assert!(algs.contains(&"ssh-ed25519"), "{algs:?}");
+        // The reordered list has to be accepted by the library itself.
+        sess.method_pref(
+            ssh2::MethodType::HostKey,
+            &host_key_preference(&algs, &["ssh-rsa"]),
+        )
+        .expect("method_pref");
     }
 
     #[test]
