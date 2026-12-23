@@ -597,11 +597,24 @@ mod tests {
         revoke_ephemeral_key(&key.id).unwrap();
         refused(&key.private_key_pem);
 
-        // Checked before the scheduled removal can run, so it is the server that says no.
-        let short = create(60);
-        std::thread::sleep(Duration::from_secs(61));
-        refused(&short.private_key_pem);
-        revoke_ephemeral_key(&short.id).unwrap();
+        // The server has to refuse an expired key by itself. Reinstall one with a short life,
+        // which the scheduled removal knows nothing about, and check that its line is still there.
+        let key = create(3600);
+        let bare = key.public_key.rsplit_once(' ').unwrap().0;
+        let count = format!(
+            "grep -c 'caterm-ephemeral-{}-' ~/.ssh/authorized_keys || true",
+            key.id
+        );
+        let lines = || {
+            let out = caterm_core::ssh::run_script(&host.id, &count).unwrap();
+            out.trim().to_string()
+        };
+        install_and_verify(&host.id, &key.id, bare, &key.private_key_pem, 15).unwrap();
+        std::thread::sleep(Duration::from_secs(17));
+        refused(&key.private_key_pem);
+        assert_eq!(lines(), "1", "refused because the line was gone");
+        revoke_ephemeral_key(&key.id).unwrap();
+        assert_eq!(lines(), "0");
     }
 
     #[test]
