@@ -20,6 +20,8 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan proy
 ### Fixed
 - **Security Suite Pro tidak bisa dipakai:** 11 command `pro_*` (Blast Shield, Paste Sentinel, Laptop Posture, Integrity Tripwire, Ephemeral Keys, Jump Proxy, Docker Probe, Session Audit) terdaftar di handler tetapi tidak punya izin ACL, sehingga ditolak "not allowed by ACL". Kini terdaftar di `build.rs` dan diizinkan di `capabilities/default.json`.
 - **Splash:** `splash_ready` / `splash_step` diizinkan ACL (sejak v2.1.49 ditolak diam-diam).
+- **Alat jaringan & keamanan Pro tidak lagi menampilkan angka karangan.** Nilai yang tidak terukur tampil sebagai "tidak terukur" atau pesan gagal, bukan angka bawaan. Audit TLS membaca sertifikat asli server (termasuk yang kedaluwarsa dan self-signed) dan menghitung sisa hari dari `notAfter`.
+- Audit keamanan, benchmark, speed test, bufferbloat, MTU, matriks latensi, subnet sweep, watchdog, jump host, Docker probe, Laptop Posture, dan Integrity Tripwire hanya melaporkan hasil yang benar-benar diamati. Uji egress port 445/3306/5432/6379 kini ditandai dilewati karena tidak ada server ujinya.
 
 ### Security
 - Directory & Broadcast Sync (`plan_sync`, `execute_sync`, `start_watch`) kini memeriksa lisensi di backend (`require_pro()`), bukan hanya lewat ProGate. `stop_watch` / `list_watches` tetap bebas supaya watcher selalu bisa dihentikan.
