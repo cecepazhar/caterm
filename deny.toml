@@ -39,6 +39,17 @@ allow = ["CDLA-Permissive-2.0"]
 crate = "sqlcipher-src"
 allow = ["blessing", "WTFPL"]
 
+# clipboard-win and error-code reach us through arboard, which clears copied Vault secrets from
+# the Windows clipboard. BSL-1.0 (Boost) is permissive, no copyleft, and asks for no notice in
+# compiled programs. Allowed for these two crates only.
+[[licenses.exceptions]]
+crate = "clipboard-win"
+allow = ["BSL-1.0"]
+
+[[licenses.exceptions]]
+crate = "error-code"
+allow = ["BSL-1.0"]
+
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
