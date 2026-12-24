@@ -28,6 +28,7 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan proy
 - Unit test jendela perpanjangan 7 hari dan sesi akun lama.
 
 ### Fixed
+- **Menutup Local Terminal di Windows bisa membekukan semua terminal.** Terjadi bila terminal ditutup sebelum menjawab pertanyaan posisi kursor dari Windows, misalnya tepat setelah dibuka.
 - **Mengganti master password merusak semua token 2FA.** Rahasia 2FA dienkripsi dengan kunci dari master password lama dan tidak ikut diperbarui, sehingga tampil `------`. Kini memakai kunci acak yang tidak bergantung pada master password; token lama dipindahkan otomatis saat password diganti.
 - **Security Suite Pro tidak bisa dipakai:** 11 command `pro_*` (Blast Shield, Paste Sentinel, Laptop Posture, Integrity Tripwire, Ephemeral Keys, Jump Proxy, Docker Probe, Session Audit) terdaftar di handler tetapi tidak punya izin ACL, sehingga ditolak "not allowed by ACL". Kini izinnya ada di plugin `caterm-pro`.
 - **Tes Koneksi memeriksa identitas server** sebelum mengirim password atau memakai kunci, sama seperti koneksi biasa. Sebelumnya server yang host key-nya berubah tetap menerima password.

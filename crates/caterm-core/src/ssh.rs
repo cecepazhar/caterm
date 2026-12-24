@@ -140,6 +140,11 @@ impl Drop for SessionHandle {
         if let Some(child) = &self.child
             && let Ok(mut ch) = child.lock()
         {
+            // A new Windows console asks for the cursor position (`ESC[6n`), and closing it
+            // blocks forever while that is unanswered: a terminal closed before the frontend
+            // replied. The shell is being killed, so a second answer does no harm.
+            #[cfg(windows)]
+            let _ = self.tx.send(b"\x1b[1;1R".to_vec());
             let _ = ch.kill();
         }
         // pty_master dropped automatically; reader/writer threads exit via EOF/kill.
@@ -1803,9 +1808,12 @@ pub fn clear_exec_sessions() {
 /// Drops every handle in SESSIONS (triggering SessionHandle::drop) and clears EXEC_SESSIONS.
 pub fn disconnect_all() -> Result<(), CatermError> {
     clear_exec_sessions();
-    if let Ok(mut sessions) = SESSIONS.lock() {
-        sessions.clear();
-    }
+    // Closing a session can block, so the handles are dropped after the lock is released.
+    let handles = SESSIONS
+        .lock()
+        .map(|mut sessions| std::mem::take(&mut *sessions))
+        .unwrap_or_default();
+    drop(handles);
     Ok(())
 }
 
@@ -1813,9 +1821,13 @@ pub fn disconnect_all() -> Result<(), CatermError> {
 pub fn disconnect(session_id: &str) -> Result<(), CatermError> {
     require_non_empty("session_id", session_id)?;
 
-    if let Ok(mut sessions) = SESSIONS.lock()
-        && let Some(handle) = sessions.remove(session_id)
-    {
+    // Closing a session can block, so it happens after the lock is released: one stuck session
+    // must not freeze every other terminal.
+    let handle = SESSIONS
+        .lock()
+        .ok()
+        .and_then(|mut sessions| sessions.remove(session_id));
+    if let Some(handle) = handle {
         // Signal cooperative stop to reader/writer threads before tearing down transport.
         handle.stop.store(true, Ordering::Relaxed);
         if let Some(channel) = &handle.channel
@@ -2298,7 +2310,22 @@ mod tests {
             .expect("read temp_dir")
             .filter_map(|e| e.ok().map(|e| e.file_name()))
             .collect();
-        let new_files: Vec<_> = after.difference(&before).collect();
+        // Other programs use this directory too (every PowerShell start drops a file there), so
+        // only a file that is ours counts: named by UUID (as the old code did) or CATerm, or
+        // holding a private key. Data directories of other tests are directories, not files.
+        let new_files: Vec<_> = after
+            .difference(&before)
+            .filter(|name| {
+                let path = std::env::temp_dir().join(name);
+                let text = name.to_string_lossy().to_lowercase();
+                path.is_file()
+                    && (text.contains("caterm")
+                        || uuid::Uuid::parse_str(&text).is_ok()
+                        || std::fs::read(&path).is_ok_and(|bytes| {
+                            String::from_utf8_lossy(&bytes).contains("PRIVATE KEY")
+                        }))
+            })
+            .collect();
         assert!(
             new_files.is_empty(),
             "authenticate() left new file(s) in temp_dir: {new_files:?}"
@@ -2681,6 +2708,26 @@ PRETTY_NAME="Ubuntu 24.04 LTS"
 
         disconnect(&session.session_id).expect("failed to disconnect local terminal");
         assert!(write(&session.session_id, "test").is_err());
+    }
+
+    #[test]
+    fn closing_a_local_terminal_that_never_got_a_cursor_reply_does_not_hang() {
+        // Nobody answers the console's `ESC[6n` here, as when a pane is closed right after it
+        // was opened. On Windows that close used to block forever while holding SESSIONS.
+        // Before, during and after the query reaches us.
+        for wait_ms in [0, 300, 1500] {
+            let id = connect("local").expect("connect local").session_id;
+            std::thread::sleep(Duration::from_millis(wait_ms));
+            let (done, closed) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let _ = done.send(disconnect(&id).is_ok());
+            });
+            assert_eq!(
+                closed.recv_timeout(Duration::from_secs(20)),
+                Ok(true),
+                "closing after {wait_ms} ms hung"
+            );
+        }
     }
 
     // $TERM / job-control messages are bash/zsh-specific, so this is Unix-only; the Windows

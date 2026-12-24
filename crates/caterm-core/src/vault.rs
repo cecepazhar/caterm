@@ -53,22 +53,8 @@ pub fn reset_vault() -> Result<(), CatermError> {
 
     // 1. Disconnect all active tunnels and SSH sessions
     let _ = crate::tunnels::stop_all_tunnels();
-    // …and drop pooled SFTP/monitoring connections so file operations stop working too.
-    crate::ssh::clear_exec_sessions();
-    if let Ok(mut sessions) = crate::ssh::SESSIONS.lock() {
-        for (_id, handle) in sessions.drain() {
-            if let Some(channel) = &handle.channel
-                && let Ok(mut ch) = channel.lock()
-            {
-                let _ = ch.close();
-            }
-            if let Some(child) = &handle.child
-                && let Ok(mut ch) = child.lock()
-            {
-                let _ = ch.kill();
-            }
-        }
-    }
+    // (terminals and pooled SFTP/monitoring connections), so file operations stop working too.
+    let _ = crate::ssh::disconnect_all();
 
     // 2. Zeroize active vault key and sync key directly without logging to DB
     {

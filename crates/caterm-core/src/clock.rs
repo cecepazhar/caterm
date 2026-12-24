@@ -15,6 +15,8 @@ use std::fmt::Write;
 /// `ts` in UTC as RFC 3339, byte for byte what chrono's `DateTime<Utc>::to_rfc3339()` wrote:
 /// `2026-12-20T13:45:12.123456700+00:00`. The fraction is left out when it is zero and is
 /// otherwise 3, 6 or 9 digits, whichever is the shortest exact one.
+///
+/// # Infallible: every `Timestamp` has a text form, and writing to a `String` cannot fail.
 pub fn rfc3339(ts: Timestamp) -> String {
     let dt = TimeZone::UTC.to_datetime(ts);
     let mut out = String::with_capacity(35);
@@ -51,6 +53,8 @@ pub fn rfc3339(ts: Timestamp) -> String {
 }
 
 /// The current time as [`rfc3339`].
+///
+/// # Infallible: reading the clock and formatting it cannot fail.
 pub fn now_rfc3339() -> String {
     rfc3339(Timestamp::now())
 }
