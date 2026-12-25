@@ -637,7 +637,7 @@ dependencies = [
 
 [[package]]
 name = "caterm-app"
-version = "2.1.49"
+version = "2.1.50"
 dependencies = [
  "arboard",
  "async-trait",
@@ -662,7 +662,7 @@ dependencies = [
 
 [[package]]
 name = "caterm-cli"
-version = "2.1.49"
+version = "2.1.50"
 dependencies = [
  "caterm-core",
  "clap",
@@ -675,7 +675,7 @@ dependencies = [
 
 [[package]]
 name = "caterm-core"
-version = "2.1.49"
+version = "2.1.50"
 dependencies = [
  "aes-gcm 0.10.3",
  "anyhow",

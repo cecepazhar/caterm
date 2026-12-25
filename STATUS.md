@@ -1,8 +1,8 @@
-# CATerm Development Status & Roadmap (v2.1.49)
+# CATerm Development Status & Roadmap (v2.1.50)
 
 **Last Updated:** 20 December 2026  
 **Build Status:** `cargo clippy -p caterm-core -p caterm-app --all-targets -- -D warnings` hijau; `cargo test -p caterm-core --lib pro` 40 passed; arch test 5/5 passed (`splash_ready`/`splash_step` kini terdaftar di `build.rs` COMMANDS dan `capabilities/default.json`). `cargo test --workspace` BELUM diverifikasi (beberapa tes vault/SSH menggantung di Windows).  
-**Workspace Version:** `2.1.49` (Rust Edition 2024)
+**Workspace Version:** `2.1.50` (Rust Edition 2024)
 
 ## 1. Implementation Matrix
 

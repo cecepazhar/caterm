@@ -3,7 +3,7 @@
 > **High-Performance, Zero-Knowledge, Multi-Platform SSH Terminal & DevOps Client**  
 > Built primarily with **Rust** (Tauri v2 + Tokio + SQLCipher) and SvelteKit.
 
-[![Version](https://img.shields.io/badge/version-2.1.49-red.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.1.50-red.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS%20%7C%20Android-brightgreen.svg)](#supported-platforms)
 [![Rust](https://img.shields.io/badge/Core-Rust%202024-orange.svg)](https://www.rust-lang.org/)
