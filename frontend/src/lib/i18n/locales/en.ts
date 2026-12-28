@@ -12,6 +12,7 @@ const en = {
     never: 'never'
   },
   common: {
+    manage: 'Manage',
     notMeasured: 'Not measured',
     connect: 'Connect',
     cancel: 'Cancel',
@@ -397,6 +398,8 @@ const en = {
     affiliateDisclosure: 'Affiliate link — we may earn a commission if you purchase through it.'
   },
   hosts: {
+    hostCount: '{{count}} host',
+    hostCount_plural: '{{count}} hosts',
     title: 'Hosts',
     subtitle: '{{count}} saved host across {{groups}} group',
     subtitle_plural: '{{count}} saved hosts across {{groups}} groups',
@@ -646,6 +649,7 @@ const en = {
     failed: 'Update failed: {{error}}'
   },
   about: {
+    licensePro: 'Proprietary (core: MIT)',
     closeDialog: 'Close dialog',
     tagline: 'Local-first SSH manager with encrypted vault, SFTP, and ops assistant.',
     license: 'License',

@@ -605,6 +605,11 @@
     return ungroupedHosts;
   });
 
+  // Every matching host is in a group: the folder grid is the content, not an empty result.
+  const onlyFoldersShown = $derived(
+    selectedGroupId === null && !searchQuery.trim() && groups.length > 0 && filteredHosts.length > 0
+  );
+
   const activeIndex = $derived(displayedHosts.length === 0 ? -1 : Math.min(focusedIndex, displayedHosts.length - 1));
   const filtersActive = $derived(starredOnly || connectedOnly);
 
@@ -952,7 +957,7 @@
             {selectedGroupId === '__ungrouped__' ? t('hosts.ungrouped') : selectedGroup?.name}
           </span>
           <span class="text-[11px] px-2 py-0.5 rounded-full border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 font-mono">
-            {displayedHosts.length} hosts
+            {t('hosts.hostCount', { count: displayedHosts.length })}
           </span>
         </div>
       </div>
@@ -961,7 +966,7 @@
           href="/groups"
           class="text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-colors"
         >
-          {t('common.manage') || 'Manage'} →
+          {t('common.manage')} →
         </a>
       {/if}
     </div>
@@ -975,7 +980,7 @@
           {t('hosts.workGroups')} ({groups.length})
         </h3>
         <a href="/groups" class="text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition-colors">
-          {t('common.manage') || 'Manage'} →
+          {t('common.manage')} →
         </a>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -994,7 +999,7 @@
               <div class="min-w-0">
                 <h4 class="font-semibold text-xs text-neutral-900 dark:text-white truncate">{grp.name}</h4>
                 <p class="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5 font-mono">
-                  {grp.hostIds?.length || 0} hosts
+                  {t('hosts.hostCount', { count: grp.hostIds?.length || 0 })}
                 </p>
               </div>
             </div>
@@ -1032,7 +1037,7 @@
         {t('hosts.addHost')}
       </Button>
     </div>
-  {:else if displayedHosts.length === 0}
+  {:else if displayedHosts.length === 0 && !onlyFoldersShown}
     <div class="p-10 border border-dashed border-neutral-300 dark:border-neutral-800 rounded-xl text-center space-y-3">
       <p class="text-sm text-neutral-500 dark:text-neutral-400">
         {selectedGroupId ? t('hosts.noHostsInGroup') : t('hosts.emptyTitleNoMatch')}

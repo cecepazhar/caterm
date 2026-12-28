@@ -11,18 +11,11 @@
   class="shrink-0 {className}"
   xmlns="http://www.w3.org/2000/svg"
 >
-  <defs>
-    <linearGradient id="catermLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#F87171" />
-      <stop offset="100%" stop-color="#EF4444" />
-    </linearGradient>
-  </defs>
-
   <!-- Terminal prompt chevrons >_ bold & iconic -->
   <path
     d="M140 152 L260 256 L140 360"
     fill="none"
-    stroke={mode === 'white' ? '#FFFFFF' : mode === 'light' ? '#0A0A0C' : 'url(#catermLogoGrad)'}
+    stroke={mode === 'white' ? '#FFFFFF' : mode === 'light' ? '#0A0A0C' : '#EF4444'}
     stroke-width="38"
     stroke-linecap="round"
     stroke-linejoin="round"

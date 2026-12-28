@@ -2,9 +2,12 @@
   import { Modal } from '@cecepazhar/caui';
   import { t } from '$lib/i18n/index.svelte';
   import Logo from './Logo.svelte';
+  import { getPro } from '$lib/stores/pro.svelte';
   import { APP_VERSION, REPO_URL, WEBSITE_URL, AUTHOR_URL } from '$lib/appInfo';
 
   let { onClose }: { onClose: () => void } = $props();
+
+  const pro = getPro();
 
   let open = $state(true);
 
@@ -32,7 +35,7 @@
     <dl class="mt-5 text-xs text-left divide-y divide-neutral-100 dark:divide-neutral-800 border-y border-neutral-100 dark:border-neutral-800">
       <div class="flex justify-between py-2">
         <dt class="text-neutral-500">{t('about.license')}</dt>
-        <dd class="text-neutral-900 dark:text-neutral-200 font-medium">MIT</dd>
+        <dd class="text-neutral-900 dark:text-neutral-200 font-medium">{pro.isCommunityEdition ? 'MIT' : t('about.licensePro')}</dd>
       </div>
       <div class="flex justify-between py-2">
         <dt class="text-neutral-500">{t('about.website')}</dt>

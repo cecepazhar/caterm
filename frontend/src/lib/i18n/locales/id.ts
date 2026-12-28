@@ -13,6 +13,7 @@ const id: Dictionary = {
     never: 'belum pernah'
   },
   common: {
+    manage: 'Kelola',
     notMeasured: 'Tidak terukur',
     connect: 'Sambungkan',
     cancel: 'Batal',
@@ -398,6 +399,8 @@ const id: Dictionary = {
     affiliateDisclosure: 'Tautan afiliasi — kami bisa dapat komisi jika kamu membeli lewat tautan ini.'
   },
   hosts: {
+    hostCount: '{{count}} host',
+    hostCount_plural: '{{count}} host',
     title: 'Host',
     subtitle: '{{count}} host tersimpan dalam {{groups}} grup',
     subtitle_plural: '{{count}} host tersimpan dalam {{groups}} grup',
@@ -647,6 +650,7 @@ const id: Dictionary = {
     failed: 'Pembaruan gagal: {{error}}'
   },
   about: {
+    licensePro: 'Proprietary (inti: MIT)',
     closeDialog: 'Tutup dialog Tentang',
     tagline: 'Pengelola SSH lokal dengan vault terenkripsi, SFTP, dan asisten operasional AI.',
     license: 'Lisensi',
