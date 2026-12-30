@@ -5,7 +5,7 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan proy
 
 ---
 
-## [Unreleased] - v2.1.50
+## [Unreleased] - v2.1.51
 
 ### Changed
 - **CATerm Pro = serial number saja.** Login akun, Cloud Sync, Team, trial, kuota AI hosted, dan kartu langganan disembunyikan; 17 command Tauri-nya tidak lagi terdaftar (ditandai `HOLD(serial-v1)` di `lib.rs`, `build.rs`, `commands.rs`, dan dihapus dari `capabilities/default.json`). Layar kunci hanya membuka vault (tab Local/Cloud dihapus).
