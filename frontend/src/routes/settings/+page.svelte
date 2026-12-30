@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import { changeMasterPassword, MIN_VAULT_PASSWORD_LEN } from '$lib/api/vault';
   import { exportEncryptedBackup, importEncryptedBackup } from '$lib/api/backup';
+  import AutoBackupCard from '$lib/components/AutoBackupCard.svelte';
   import { BACKUP_SCOPE, needsReprompt } from '$lib/api/vaultItems';
   import MasterPasswordPrompt from '$lib/components/MasterPasswordPrompt.svelte';
   import { save } from '@tauri-apps/plugin-dialog';
@@ -1408,6 +1409,10 @@
           </Button>
         </form>
       </div>
+
+      <hr class="border-neutral-200 dark:border-neutral-800" />
+
+      <AutoBackupCard />
 
       <hr class="border-neutral-200 dark:border-neutral-800" />
 

@@ -20,6 +20,7 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id/), dan proy
 - **Rilis dibangun dari repo privat.** `release.yml` dan `build-macos.yml` dihapus dari repo ini; tag `v*` di sini tidak lagi menerbitkan build. CI kini menyiapkan CAUI lewat `scripts/setup-caui.sh`, yang sebelumnya terlewat.
 
 ### Added
+- **Cadangan Otomatis (Pro)** di Settings → Backup: folder tujuan, jadwal (tiap N jam, harian, mingguan), dan jumlah cadangan yang disimpan. Berjalan selama aplikasi terbuka dan vault tidak terkunci; jadwal yang terlewat dijalankan sekali saat dibuka lagi. Menyalakan atau mengubahnya meminta master password.
 - **Menu Vault** (sebelum Autentikasi 2FA): menyimpan sandi, API key, akses server, dan catatan rahasia. Mendukung field tambahan, Grup Kerja, tag, favorit, pencarian, pembuat sandi acak, riwayat 5 sandi terakhir, dan peringatan 14 hari sebelum kedaluwarsa.
 - **Minta master password lagi** per item Vault. Diperiksa di backend untuk membuka, menyalin, mengubah, dan menghapus item, serta untuk mengekspor cadangan selama ada item yang dilindungi. Berlaku 5 menit untuk satu item.
 - Rahasia yang disalin dari Vault dihapus dari clipboard setelah 30 detik. Di Windows dan macOS juga tidak masuk riwayat clipboard.
