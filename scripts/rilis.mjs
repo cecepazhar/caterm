@@ -90,13 +90,23 @@ if (appDir) {
   run('npm', ['run', 'build'], fe);
   const bundles = opt('--bundles') ?? { win32: 'nsis', darwin: 'dmg', linux: 'deb,appimage' }[process.platform];
   const bundleDir = path.join(releaseDir, 'bundle');
-  fs.rmSync(bundleDir, { recursive: true, force: true }); // jangan ikutkan hasil build lama
+  // Folder target bisa dipakai bersama proyek lain (CARGO_TARGET_DIR): hapus dan ambil hanya hasil produk ini.
+  const produk = conf.productName.toLowerCase();
+  const punyaSendiri = (f) => {
+    const n = path.basename(f).toLowerCase();
+    return n.startsWith(produk) && /^[_\-.]/.test(n.slice(produk.length));
+  };
+  for (const d of fs.existsSync(bundleDir) ? fs.readdirSync(bundleDir, { withFileTypes: true }) : []) {
+    if (!d.isDirectory()) continue;
+    const dir = path.join(bundleDir, d.name);
+    for (const f of fs.readdirSync(dir).filter(punyaSendiri)) fs.rmSync(path.join(dir, f), { recursive: true, force: true }); // jangan ikutkan hasil build lama
+  }
   // macOS: updater butuh target "app", bukan hanya dmg
   const list = process.platform === 'darwin' && updater ? `app,${bundles}` : bundles;
   run(process.execPath, [path.join(fe, 'node_modules', '@tauri-apps', 'cli', 'tauri.js'), 'build',
     '--bundles', list, ...(target ? ['--target', target] : [])], appDir);
   for (const e of fs.readdirSync(bundleDir, { recursive: true })) {
-    if (/\.(deb|rpm|AppImage|exe|dmg|app\.tar\.gz)(\.sig)?$/.test(e) && fs.statSync(path.join(bundleDir, e)).isFile())
+    if (/\.(deb|rpm|AppImage|exe|dmg|app\.tar\.gz)(\.sig)?$/.test(e) && punyaSendiri(e) && fs.statSync(path.join(bundleDir, e)).isFile())
       take(path.join(bundleDir, e), path.basename(e).replaceAll(' ', '.'));
   }
 } else {
