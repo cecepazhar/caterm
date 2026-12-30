@@ -1,0 +1,111 @@
+{
+  "version": 2,
+  "updated": "2026-12-30",
+  "supportUrl": "https://cecepazhar.com/support",
+  "title": "Dukung karya Cecep Azhar · Fathforce Studio",
+  "about": "Fathforce Studio berkarya dari kaki Gunung Manglayang, Bandung. Kami membuat karya yang tenang, rapi, dan membantu orang hidup lebih baik.",
+  "note": "Donasi bersifat sukarela dan tidak memberi fitur, koin, atau isi tambahan apa pun.",
+  "sites": [
+    "https://www.fathforce.com",
+    "https://www.cecepazhar.com"
+  ],
+  "founder": {
+    "name": "Cecep Azhar",
+    "title": "Founder Fathforce Studio",
+    "avatar": "aset/avatar.png"
+  },
+  "links": [
+    {
+      "id": "sociabuzz",
+      "label": "SociaBuzz",
+      "url": "https://sociabuzz.com/cecepazhar",
+      "action": "open_url",
+      "desc": {
+        "en": "Local payment methods in Indonesia",
+        "id": "Metode pembayaran lokal Indonesia"
+      }
+    },
+    {
+      "id": "kofi",
+      "label": "Ko-fi",
+      "url": "https://ko-fi.com/cecepazhar",
+      "action": "open_url",
+      "desc": {
+        "en": "One-time support, international",
+        "id": "Dukungan sekali, internasional"
+      }
+    },
+    {
+      "id": "github",
+      "label": "GitHub Sponsors",
+      "url": "https://github.com/sponsors/cecepazhar",
+      "action": "open_url",
+      "desc": {
+        "en": "Monthly or one-time, with a GitHub account",
+        "id": "Bulanan atau sekali, pakai akun GitHub"
+      }
+    },
+    {
+      "id": "paypal",
+      "label": "PayPal",
+      "url": "https://www.paypal.com/paypalme/cecepazhar",
+      "action": "open_url",
+      "desc": {
+        "en": "International, card or PayPal balance",
+        "id": "Internasional, kartu atau saldo PayPal"
+      }
+    },
+    {
+      "id": "gcc",
+      "label": "GCC Payment",
+      "url": "https://gcc.fathforce.com/pay/cecepazhar/support",
+      "action": "open_url",
+      "desc": {
+        "en": "Pay through Fathforce GCC",
+        "id": "Bayar lewat Fathforce GCC"
+      }
+    }
+  ],
+  "qris": {
+    "show": true,
+    "image": "aset/qris.png",
+    "merchant": "Cecep Azhar, Service",
+    "nmid": "ID1026481121857",
+    "action": "show_in_app",
+    "desc": {
+      "en": "Scan with any QRIS app (Indonesia)",
+      "id": "Scan dengan aplikasi QRIS apa pun"
+    }
+  },
+  "bank": {
+    "name": "Bank Jago Syariah",
+    "code": "542",
+    "number": "505960169207",
+    "holder": "Cecep Saeful Azhar Hidayat",
+    "action": "show_in_app",
+    "desc": {
+      "en": "Bank transfer (Indonesia)",
+      "id": "Transfer bank (Indonesia)"
+    }
+  },
+  "btc": {
+    "show": true,
+    "address": "bc1qsaf3h78346s7ptsq37qztkmtgctsl43k9kg3dl",
+    "image": "aset/btc.png",
+    "action": "show_in_app"
+  },
+  "dialog": {
+    "title": {
+      "en": "Support {product}",
+      "id": "Dukung {product}"
+    },
+    "intro": {
+      "en": "{product} is free forever. If it helps you, you can support its development here.",
+      "id": "{product} gratis selamanya. Jika bermanfaat, Anda bisa mendukung pengembangannya di sini."
+    },
+    "footer": {
+      "en": "Donations are voluntary and give no extra features. {product} never asks for payment details.",
+      "id": "Donasi bersifat sukarela dan tidak memberi fitur tambahan. {product} tidak pernah meminta data pembayaran."
+    }
+  }
+}

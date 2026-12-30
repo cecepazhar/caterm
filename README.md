@@ -8,7 +8,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows%20%7C%20macOS%20%7C%20Android-brightgreen.svg)](#supported-platforms)
 [![Rust](https://img.shields.io/badge/Core-Rust%202024-orange.svg)](https://www.rust-lang.org/)
 [![GitHub Issues](https://img.shields.io/badge/Issues-GitHub-blue)](https://github.com/cecepazhar/caterm/issues)
-[![Support on Ko-fi](https://img.shields.io/badge/Support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/cecepazhar)
+[![Support](https://img.shields.io/badge/Support-Dukung-d9b36c)](https://cecepazhar.com/support)
 
 ---
 

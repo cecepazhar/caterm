@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getSupport } from '$lib/stores/support.svelte';
   import "../app.css";
   import { Button } from '@cecepazhar/caui';
   import LockScreen from '$lib/components/LockScreen.svelte';
@@ -31,6 +32,8 @@
   const loadFeedbackModal = () => import('$lib/components/FeedbackModal.svelte');
   const loadCrashReportModal = () => import('$lib/components/CrashReportModal.svelte');
   const loadAboutModal = () => import('$lib/components/AboutModal.svelte');
+  const loadSupportDialog = () => import('$lib/components/SupportDialog.svelte');
+  const support = getSupport();
   import { getPendingCrashReport, type ScrubbedCrashReport } from '$lib/api/crash';
   import ProfileMenu from '$lib/components/ProfileMenu.svelte';
   import { getFeedbackPromptState } from '$lib/stores/feedbackStore.svelte';
@@ -1019,6 +1022,11 @@
         {#if showAboutModal}
           {#await loadAboutModal() then { default: AboutModal }}
             <AboutModal onClose={() => (showAboutModal = false)} />
+          {/await}
+        {/if}
+        {#if support.open}
+          {#await loadSupportDialog() then { default: SupportDialog }}
+            <SupportDialog />
           {/await}
         {/if}
       </main>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { openSupportDialog } from '$lib/stores/support.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { changeMasterPassword, MIN_VAULT_PASSWORD_LEN } from '$lib/api/vault';
@@ -16,7 +17,7 @@
   import { getProfile, saveProfile, setProfilePlan } from '$lib/stores/profile.svelte';
   import { getAppearance, setReduceMotion } from '$lib/stores/appearance.svelte';
   import { getUpdater, checkForUpdates, installUpdate } from '$lib/stores/updater.svelte';
-  import { APP_VERSION, releaseNotesUrl, pricingUrl, KOFI_URL } from '$lib/appInfo';
+  import { APP_VERSION, releaseNotesUrl, pricingUrl } from '$lib/appInfo';
   import { PRO_PRICING, defaultCurrency, formatPrice, serialPrice, type Currency } from '$lib/pro/pricing';
   // HOLD(serial-v1): LICENSE_TERMS, displayPrice and BillingInterval (pricing v5.1 tiers).
   import { openExternalUrl } from '$lib/utils/url';
@@ -1229,14 +1230,13 @@
           <p class="text-xs text-neutral-800 dark:text-neutral-300 font-medium">{t('settings.subscription.supportTitle')}</p>
           <p class="text-[11px] text-neutral-500">{t('settings.subscription.supportBody')}</p>
         </div>
-        <a
-          href={KOFI_URL}
-          target="_blank"
-          rel="noopener"
+        <button
+          type="button"
+          onclick={openSupportDialog}
           class="inline-flex items-center gap-2 px-4 py-2 bg-[#ff5e5b] hover:bg-[#e54d4a] text-white text-xs font-semibold rounded-lg transition-colors shrink-0"
         >
           <span>{t('contribution.donateVia')}</span>
-        </a>
+        </button>
       </div>
     </Card>
   {:else if activeTab === 'security'}

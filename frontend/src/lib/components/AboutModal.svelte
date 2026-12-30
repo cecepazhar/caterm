@@ -2,6 +2,7 @@
   import { Modal } from '@cecepazhar/caui';
   import { t } from '$lib/i18n/index.svelte';
   import Logo from './Logo.svelte';
+  import SupportBlock from './SupportBlock.svelte';
   import { getPro } from '$lib/stores/pro.svelte';
   import { APP_VERSION, REPO_URL, WEBSITE_URL, AUTHOR_URL } from '$lib/appInfo';
 
@@ -27,6 +28,7 @@
     <div class="flex justify-center mb-3">
       <Logo size={48} mode="brand" />
     </div>
+    <p class="text-sm font-semibold text-neutral-900 dark:text-white">{t('support.madeBy')}</p>
     <p class="text-xs font-mono text-sky-600 dark:text-sky-400">v{APP_VERSION}</p>
     <p class="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
       {t('about.tagline')}
@@ -56,6 +58,10 @@
         </dd>
       </div>
     </dl>
+
+    <div class="mt-4">
+      <SupportBlock />
+    </div>
 
     <!-- Dedication Card -->
     <div class="mt-4 p-3 rounded-xl bg-sky-500/5 dark:bg-sky-500/10 border border-sky-500/20 dark:border-sky-500/30 text-left">

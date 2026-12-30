@@ -4,16 +4,9 @@
   import SponsorWall from '$lib/components/SponsorWall.svelte';
   import VpsRecommendation from '$lib/components/VpsRecommendation.svelte';
   import { getProfile } from '$lib/stores/profile.svelte';
-  import { KOFI_URL, PAYPAL_URL } from '$lib/appInfo';
+  import SupportBlock from '$lib/components/SupportBlock.svelte';
 
   const profile = getProfile();
-  let copied = $state(false);
-
-  function copyKofi() {
-    navigator.clipboard.writeText(KOFI_URL);
-    copied = true;
-    setTimeout(() => { copied = false; }, 2000);
-  }
 </script>
 
 <div class="max-w-5xl mx-auto space-y-6">
@@ -34,32 +27,8 @@
       </p>
     </div>
 
-    <!-- Ko-fi (primary) + PayPal (secondary) -->
-    <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 pt-2">
-      <a href={KOFI_URL} target="_blank" rel="noopener">
-        <Button variant="danger" size="md" class="bg-[#ff5e5b] hover:bg-[#e54d4a] shadow-lg shadow-rose-900/30">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3" /></svg>
-          <span class="ml-2">{t('contribution.donateVia')}</span>
-        </Button>
-      </a>
+    <SupportBlock />
 
-      <Button
-        onclick={copyKofi}
-        variant="neutral"
-        size="md"
-      >
-        {copied ? t('contribution.copiedLink') : t('contribution.copyUrl')}
-      </Button>
-
-      <a
-        href={PAYPAL_URL}
-        target="_blank"
-        rel="noopener"
-        class="text-sm text-sky-700 dark:text-sky-400 hover:underline"
-      >
-        {t('contribution.donatePaypal')} ↗
-      </a>
-    </div>
   </Card>
 
   {#if profile.plan !== 'pro'}

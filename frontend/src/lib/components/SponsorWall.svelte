@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { openSupportDialog } from '$lib/stores/support.svelte';
   import { t } from '$lib/i18n/index.svelte';
   import { SPONSOR_TIERS, SPONSORS, type SponsorTierId } from '$lib/data/sponsors';
-  import { GITHUB_SPONSORS_URL, KOFI_URL } from '$lib/appInfo';
+  import { GITHUB_SPONSORS_URL } from '$lib/appInfo';
 
   const TIER_LABEL_KEY: Record<SponsorTierId, string> = {
     platinum: 'sponsorWall.tierPlatinum',
@@ -43,7 +44,7 @@
             {#each sponsors as sponsor (sponsor.name)}
               <li>
                 <a
-                  href={sponsor.url ?? KOFI_URL}
+                  href={sponsor.url ?? GITHUB_SPONSORS_URL}
                   target="_blank"
                   rel="noreferrer"
                   class="flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-sky-500/50 transition-colors text-xs font-medium text-neutral-700 dark:text-neutral-300"
@@ -67,15 +68,14 @@
   </div>
 
   <div class="flex flex-wrap items-center gap-3">
-    <a
-      href={KOFI_URL}
-      target="_blank"
-      rel="noreferrer"
+    <button
+      type="button"
+      onclick={openSupportDialog}
       class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#ff5e5b] text-white text-sm font-semibold hover:opacity-90 transition-opacity"
     >
       <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3" /></svg>
       {t('sponsorWall.cta')}
-    </a>
+    </button>
     <a
       href={GITHUB_SPONSORS_URL}
       target="_blank"
