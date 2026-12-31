@@ -78,6 +78,8 @@
 ## 5. Payment Gateway Configuration & Operational Guide
 
 > **HOLD(serial-v1), 20 Dec 2026:** the subscription and Founder tiers below are not sold in v2.1.50. Serial numbers are sold outside the app and issued from the GCC dashboard; this section is kept for reference only.
+>
+> **Decision K-11, 31 Dec 2026:** Pro keys are sold only on Creem and Gumroad (USD) and on FathStore and Shopee (IDR). There is no checkout in the app. Sections A and B below (Lemon Squeezy, Stripe, Midtrans, subscription tiers) are not in use.
 
 CATerm supports both global and Indonesian regional payment pathways to maximize checkout conversion.
 

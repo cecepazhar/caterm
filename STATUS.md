@@ -28,7 +28,7 @@
 | | Zero-Knowledge Cloud Sync | Held (`HOLD(serial-v1)`) | Kode ada; command `pro_sync_vault` tidak terdaftar di v2.1.50. |
 | | Team Space & login akun | Held (`HOLD(serial-v1)`) | 17 command akun/Team/trial/AI usage tidak terdaftar; UI-nya dikomentari. |
 | | Harga di aplikasi | v2.1.50 | Serial lifetime $29 / Rp 299.000, 1 perangkat, update 2.x (`frontend/src/lib/pro/pricing.ts`). |
-| | Checkout online (ProUpgradeModal / open_checkout_external / webhook Mayar-Ko-fi) | Deferred (out of scope v1) | Fokus v1 = serial number dibeli di luar (manual). |
+| | Checkout di aplikasi | Tidak ada, sesuai keputusan K-11 (31 Des 2026) | Lisensi Pro dibeli di FathStore, Creem, Gumroad, atau Shopee. Tombol di aplikasi hanya membuka `caterm.fathforce.com/#pricing`. `ProUpgradeModal` dan `open_checkout_external` tidak akan dibuat. |
 | | Code signing Windows (Authenticode) | Belum | SmartScreen akan memperingatkan. |
 | **Platforms & Packaging** | Linux (.rpm, .deb, .AppImage) | Production Ready | Tested on Fedora 40/41, Debian, Ubuntu |
 | | Windows (.exe, portable) | Beta | NSIS packaging dengan WebView2; belum code-signed. |
@@ -47,7 +47,7 @@
 - [x] 11 command Security Suite diberi izin ACL (`build.rs` COMMANDS + `capabilities/default.json`); arch test kini ikut membaca `commands_pro_security::` (20 Des 2026). Uji fitur di aplikasi Pro: belum.
 - [x] Serial-key (license key) activation end-to-end terverifikasi terhadap GCC nyata (key `CATM99-XXXXXX-X`, tier `lifetime`).
 - [ ] Uji login SSH 2FA di server nyata (`pam_google_authenticator`; password+OTP, publickey+OTP).
-- [ ] Uji GUI lisensi (aktivasi, revoke, batas device) lewat UI desktop; transaksi pembayaran live (Mayar/Ko-fi) — **out of scope v1** (fokus serial number dibeli manual).
+- [ ] Uji GUI lisensi (aktivasi, revoke, batas device) lewat UI desktop; satu pembelian nyata per kanal (Shopee, Creem, Gumroad, FathStore) sampai kunci aktif.
 - [ ] Code signing Windows (Authenticode) belum ada; macOS notarization bergantung secret Apple di CI.
 - [ ] macOS `.dmg` belum dibangun/diuji; Android masih Beta.
 - [ ] Cloud Sync, Team Space, login akun, trial = ditahan (`HOLD(serial-v1)`), v2.1.50 menjual serial saja.
